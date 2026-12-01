@@ -4880,7 +4880,7 @@ html.nexora-light aside button.active{background:#ecfdf5;color:#0f766e}
   .dashboardquick-grid{grid-template-columns:repeat(4,1fr) !important}
 }
 
-.adminfilters{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.adminfilters select{width:auto;min-width:160px;margin:0}.adminuserspanel .admintable{min-width:1280px}.adminuserspanel .adminrow{grid-template-columns:1.25fr .95fr 1.15fr .72fr .72fr .72fr 1.35fr}.adminnegative{color:#ff9fac!important}.adminpanel .adminquick{max-width:100%;}
+.adminfilters{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.adminfilters select{width:auto;min-width:160px;margin:0}.adminuserspanel .admintable{min-width:1280px}.adminuserspanel .adminrow{grid-template-columns:1.25fr .95fr 1.15fr .72fr .72fr .72fr 1.35fr}.admin-last-seen{color:#91a7c1!important}.admin-last-seen.is-online{color:#76e4c4!important;font-weight:800}.admin-last-seen-dot{display:inline-block;width:6px;height:6px;margin:0 6px 1px 0;border-radius:50%;background:#8091a6}.admin-last-seen.is-online .admin-last-seen-dot{background:#36d6a3;box-shadow:0 0 7px rgba(54,214,163,.55)}.adminnegative{color:#ff9fac!important}.adminpanel .adminquick{max-width:100%;}
 @media(max-width:900px){.adminuserspanel .admintable{min-width:1150px}}
 
 /* Country-aware phone input */
