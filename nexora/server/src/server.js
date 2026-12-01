@@ -2123,6 +2123,19 @@ app.get("/api/admin/analytics",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN",
     res.json({timezone:"Africa/Nairobi",currency:"KES",checkedAt:now.toISOString(),members:{total:totalMembers,active:activeMembers,withActivePlan:withPlans,referred,newToday,new7d,new30d},revenue:{packagePurchases30d:package30d._sum.amount||0,packagePurchasesAll:packageAll._sum.amount||0,marketplaceSales30d:market30d._sum.total||0,marketplaceOrders30d:market30d._count._all||0,marketplaceSalesAll:marketAll._sum.total||0,marketplaceOrdersAll:marketAll._count._all||0,commissionsRecorded:commissions._sum.amount||0},withdrawals:{pending:pendingW,processing:processingW,paid:paidW,failed:failedW,paidRecordedAmount:paidAmount._sum.amount||0},support:{open:openTickets},dailyRegistrations,dailyPackageRevenue});
   }catch(e){console.error("[ADMIN ANALYTICS]",e);res.status(500).json({message:"Unable to load NEXORA analytics"});}
 });
+// Member activity heartbeat. Uses a direct SQL update so the profile's updatedAt
+// timestamp is not changed by routine activity pings.
+app.post("/api/activity/heartbeat",auth,async(req,res)=>{
+  try{
+    await prisma.$executeRaw`UPDATE "User" SET "lastSeenAt" = CURRENT_TIMESTAMP WHERE "id" = ${req.user.id}`;
+    res.set("Cache-Control","no-store");
+    res.json({ok:true,recordedAt:new Date().toISOString()});
+  }catch(e){
+    console.error("[MEMBER ACTIVITY HEARTBEAT]",e?.message||e);
+    res.status(503).json({message:"Unable to record activity right now."});
+  }
+});
+
 app.get("/api/admin/users",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN","FINANCE_ADMIN","SUPPORT_ADMIN"),async(req,res)=>{
   try{
     const q=String(req.query.q||"").trim().slice(0,120); const country=String(req.query.country||"").toUpperCase(); const status=String(req.query.status||"").toUpperCase();
@@ -2130,12 +2143,12 @@ app.get("/api/admin/users",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN","FIN
     const paged=String(req.query.paged||"") === "1";
     const page=Math.max(1,Math.floor(Number(req.query.page)||1));
     const pageSize=Math.max(10,Math.min(100,Math.floor(Number(req.query.pageSize)||50)));
-    const select={id:true,name:true,email:true,phone:true,countryCode:true,countryName:true,countryVerified:true,status:true,planStatus:true,referralCode:true,createdAt:true,package:true,wallet:true,referredBy:{select:{id:true,name:true,email:true,referralCode:true,countryCode:true,countryName:true}},referrals:{select:{id:true,name:true,email:true,status:true,package:{select:{name:true}},createdAt:true},take:10,orderBy:{createdAt:"desc"}},_count:{select:{referrals:true}}};
+    const select={id:true,name:true,email:true,phone:true,countryCode:true,countryName:true,countryVerified:true,status:true,planStatus:true,referralCode:true,createdAt:true,lastSeenAt:true,package:true,wallet:true,referredBy:{select:{id:true,name:true,email:true,referralCode:true,countryCode:true,countryName:true}},referrals:{select:{id:true,name:true,email:true,status:true,package:{select:{name:true}},createdAt:true},take:10,orderBy:{createdAt:"desc"}},_count:{select:{referrals:true}}};
     const [rows,total]=await Promise.all([
       prisma.user.findMany({where,select,orderBy:{createdAt:"desc"},...(paged?{skip:(page-1)*pageSize,take:pageSize}:{take:300})}),
       paged?prisma.user.count({where}):Promise.resolve(null)
     ]);
-    const users=rows.map(u=>{const c=countryForUser(u);const phoneCountry=detectCountryFromPhone(u.phone);return {id:u.id,name:u.name,email:u.email,phone:u.phone,countryCode:u.countryCode||c.code,countryName:u.countryName||c.name,countryVerified:u.countryVerified!==false,phoneCountryCode:phoneCountry?.code||null,paymentAvailability:paymentAvailabilityForCountry(u.countryCode||c.code),status:u.status,planStatus:u.planStatus,package:u.package,wallet:u.wallet,referralCode:u.referralCode,referredBy:u.referredBy,referralCount:u._count?.referrals??u.referrals?.length??0,referrals:u.referrals,createdAt:u.createdAt,riskFlags:[...(u.countryVerified===false?["COUNTRY_MISMATCH"]:[]),...(phoneCountry&&u.countryCode&&phoneCountry.code!==u.countryCode?["PHONE_COUNTRY_MISMATCH"]:[])]};});
+    const users=rows.map(u=>{const c=countryForUser(u);const phoneCountry=detectCountryFromPhone(u.phone);return {id:u.id,name:u.name,email:u.email,phone:u.phone,countryCode:u.countryCode||c.code,countryName:u.countryName||c.name,countryVerified:u.countryVerified!==false,phoneCountryCode:phoneCountry?.code||null,paymentAvailability:paymentAvailabilityForCountry(u.countryCode||c.code),status:u.status,planStatus:u.planStatus,package:u.package,wallet:u.wallet,referralCode:u.referralCode,referredBy:u.referredBy,referralCount:u._count?.referrals??u.referrals?.length??0,referrals:u.referrals,createdAt:u.createdAt,lastSeenAt:u.lastSeenAt||null,riskFlags:[...(u.countryVerified===false?["COUNTRY_MISMATCH"]:[]),...(phoneCountry&&u.countryCode&&phoneCountry.code!==u.countryCode?["PHONE_COUNTRY_MISMATCH"]:[])]};});
     res.set("Cache-Control","no-store");
     res.json(paged?{rows:users,page,pageSize,total,pageCount:Math.max(1,Math.ceil(total/pageSize))}:users);
   }catch(e){console.error("Admin users error:",e);res.status(500).json({message:"Unable to load users"});}
