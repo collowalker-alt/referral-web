@@ -1374,6 +1374,10 @@ function AdminUsers({rows,search,setSearch,action,pagination={page:1,pageSize:50
  useEffect(()=>{if(!referrerAssign)return;let cancelled=false;const timer=setTimeout(async()=>{setReferrerLoading(true);try{const query=new URLSearchParams({q:referrerSearch,paged:"1",page:"1",pageSize:"30"});const result=await adminApi(`/admin/users?${query.toString()}`);if(!cancelled)setReferrerCandidates((result.rows||[]).filter(x=>String(x.id)!==String(referrerAssign.id)));}catch(e){if(!cancelled)setReferrerCandidates([])}finally{if(!cancelled)setReferrerLoading(false)}},220);return()=>{cancelled=true;clearTimeout(timer)}},[referrerAssign,referrerSearch]);
  const [form,setForm]=useState({email:"",mode:"add",amount:"",reason:"",updateTotalEarned:false}),[currentPage,setCurrentPage]=useState(userQuery.page||1);
  const queryReady=useRef(false);
+ const refreshUsersRef=useRef(null);
+ refreshUsersRef.current=()=>onQueryChange?.({q:search,country:countryFilter,status:statusFilter,page:currentPage,pageSize:50});
+ useEffect(()=>{const timer=setInterval(()=>refreshUsersRef.current?.(),60000);return()=>clearInterval(timer)},[]);
+
  useEffect(()=>{if(!queryReady.current){queryReady.current=true;return;}const timer=setTimeout(()=>{onQueryChange?.({q:search,country:countryFilter,status:statusFilter,page:currentPage,pageSize:50});},280);return()=>clearTimeout(timer)},[search,countryFilter,statusFilter,currentPage]);
  const filtered=rows;
  const openBalance=(u=null)=>{const preset=u?.email || (search.includes("@") ? search : "");setForm({email:preset,mode:"add",amount:"",reason:"",updateTotalEarned:false});setBalanceOpen(true)};
