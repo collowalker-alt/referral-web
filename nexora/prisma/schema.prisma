@@ -84,6 +84,7 @@ model User {
   supportTickets    SupportTicket[]
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+  lastSeenAt        DateTime?
   tokenVersion      Int      @default(0)
   adSubmissions     AdSubmission[]
   products          Product[] @relation("SellerProducts")
@@ -105,6 +106,7 @@ model User {
   @@index([packageId])
   @@index([resetToken])
   @@index([status, createdAt])
+  @@index([lastSeenAt])
   @@index([countryCode, status])
 }
 
