@@ -64,6 +64,7 @@ model User {
   countryVerified   Boolean  @default(true)
   countrySource     String   @default("PHONE")
   passwordHash      String
+  mustChangePassword Boolean @default(false)
   referralCode      String   @unique
   referredById      String?
   referredBy        User?    @relation("ReferralTree", fields: [referredById], references: [id])
