@@ -580,6 +580,7 @@ async function sendPasswordResetEmail({ to, name, rawToken }) {
   }
   const resetUrl = `${APP_URL}/?reset=${encodeURIComponent(rawToken)}`;
   const displayName = String(name || "there").split(" ")[0];
+  const safeDisplayName = displayName.replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const { data, error } = await resend.emails.send({
     from: EMAIL_FROM,
     to: [to],
@@ -587,8 +588,8 @@ async function sendPasswordResetEmail({ to, name, rawToken }) {
     html: `
       <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111">
         <h2 style="margin:0 0 12px;color:#0f172a">Reset your password</h2>
-        <p>Hi ${displayName},</p>
-        <p>We received a request to reset your NEXORA account password. This link expires in <strong>1 hour</strong>.</p>
+        <p>Hi ${safeDisplayName},</p>
+        <p>We received a request to reset your NEXORA account password. This link expires in <strong>30 minutes</strong>.</p>
         <p style="margin:28px 0">
           <a href="${resetUrl}" style="background:#0d9488;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block">
             Choose a new password
@@ -600,7 +601,7 @@ async function sendPasswordResetEmail({ to, name, rawToken }) {
         <p style="color:#aaa;font-size:12px;margin-top:32px">NEXORA · Member platform</p>
       </div>
     `,
-    text: `Hi ${displayName},\n\nReset your NEXORA password (expires in 1 hour):\n${resetUrl}\n\nOr use this token: ${rawToken}\n\nIf you did not request this, ignore this email.`,
+    text: `Hi ${displayName},\n\nReset your NEXORA password (expires in 30 minutes):\n${resetUrl}\n\nOr use this token: ${rawToken}\n\nIf you did not request this, ignore this email.`,
   });
   if (error) {
     console.error("[EMAIL] Resend error:", error);
@@ -918,7 +919,7 @@ app.post("/api/auth/refresh", auth, async (req,res)=>{ try { const user=await pr
     if(!user || user.status!=="ACTIVE") return res.json(generic);
     const rawToken=crypto.randomBytes(32).toString("hex");
     const tokenHash=crypto.createHash("sha256").update(rawToken).digest("hex");
-    const expires=new Date(Date.now()+60*60*1000); // 1 hour
+    const expires=new Date(Date.now()+30*60*1000); // 30 minutes
     await prisma.user.update({where:{id:user.id},data:{resetToken:tokenHash,resetTokenExpires:expires}});
     try {
       await sendPasswordResetEmail({ to: email, name: user.name, rawToken });
@@ -2152,6 +2153,32 @@ app.get("/api/admin/users",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN","FIN
     res.set("Cache-Control","no-store");
     res.json(paged?{rows:users,page,pageSize,total,pageCount:Math.max(1,Math.ceil(total/pageSize))}:users);
   }catch(e){console.error("Admin users error:",e);res.status(500).json({message:"Unable to load users"});}
+});
+app.post("/api/admin/users/:id/password-reset",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN","SUPPORT_ADMIN"),forgotLimiter,async(req,res)=>{
+  const memberId=String(req.params.id||"").trim();
+  try{
+    if(!resend) return res.status(503).json({message:"Password reset email is not configured. Please contact the platform administrator."});
+    const member=await prisma.user.findUnique({where:{id:memberId},select:{id:true,name:true,email:true,status:true}});
+    if(!member) return res.status(404).json({message:"Member was not found."});
+    if(member.status!=="ACTIVE") return res.status(400).json({message:"This member account is suspended. Reactivate it before sending a password reset link."});
+    const rawToken=crypto.randomBytes(32).toString("hex");
+    const tokenHash=crypto.createHash("sha256").update(rawToken).digest("hex");
+    const expires=new Date(Date.now()+30*60*1000);
+    await prisma.user.update({where:{id:member.id},data:{resetToken:tokenHash,resetTokenExpires:expires}});
+    try{
+      await sendPasswordResetEmail({to:member.email,name:member.name,rawToken});
+    }catch(mailErr){
+      await prisma.user.updateMany({where:{id:member.id,resetToken:tokenHash},data:{resetToken:null,resetTokenExpires:null}}).catch(()=>{});
+      console.error("[ADMIN PASSWORD RESET EMAIL]",mailErr?.message||mailErr);
+      return res.status(502).json({message:"NEXORA could not send the reset email. No password was changed. Please try again later."});
+    }
+    await logAdminAction(req,"PASSWORD_RESET_LINK_SENT","USER",member.id,member.email,{expiresInMinutes:30});
+    res.set("Cache-Control","no-store");
+    return res.json({message:"Password reset link sent to the registered member email. The link expires in 30 minutes."});
+  }catch(e){
+    console.error("[ADMIN PASSWORD RESET]",e?.message||e);
+    return res.status(500).json({message:"Unable to send the password reset link."});
+  }
 });
 app.patch("/api/admin/users/:id/referrer",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN"),async(req,res)=>{
   try{
