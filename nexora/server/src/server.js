@@ -621,6 +621,7 @@ const auth = async (req,res,next) => {
     const u=await prisma.user.findUnique({where:{id:p.id}});
     if(!u || u.status!=="ACTIVE") return res.status(401).json({message:"Account unavailable"});
     if(p.v!==undefined && Number(p.v)!==Number(u.tokenVersion||0)) return res.status(401).json({message:"Your session has ended. Please sign in again."});
+    if(u.mustChangePassword && req.path!=="/api/auth/change-temporary-password") return res.status(403).json({message:"You must choose a new password before using NEXORA.",code:"PASSWORD_CHANGE_REQUIRED"});
     req.user=u; next();
   } catch (error) {
     // Do not turn a temporary database/connection failure into a false 401.
@@ -903,7 +904,7 @@ app.post("/api/auth/login", memberLoginLimiter, async (req,res)=>{
     const user=await prisma.user.findUnique({where:{email:String(email||"").toLowerCase()}});
     if(!user || !(await bcrypt.compare(password||"",user.passwordHash))) return res.status(401).json({message:"Invalid login details"});
     if(user.status!=="ACTIVE") return res.status(403).json({message:"Account is suspended"});
-    res.json({token:sign(user),user:{id:user.id,name:user.name,email:user.email,phone:user.phone,countryCode:user.countryCode,countryName:user.countryName,paymentAvailability:paymentAvailabilityForCountry(user.countryCode),referralCode:user.referralCode}});
+    res.json({token:sign(user),mustChangePassword:Boolean(user.mustChangePassword),user:{id:user.id,name:user.name,email:user.email,phone:user.phone,countryCode:user.countryCode,countryName:user.countryName,paymentAvailability:paymentAvailabilityForCountry(user.countryCode),referralCode:user.referralCode}});
   } catch(e){ console.error(e); res.status(500).json({message:"Login failed"}); }
 });
 
@@ -936,6 +937,18 @@ app.post("/api/auth/refresh", auth, async (req,res)=>{ try { const user=await pr
     }
     res.json(payload);
   } catch(e){ console.error(e); res.status(500).json({message:"Unable to process password reset request"}); }
+});
+
+
+app.post("/api/auth/change-temporary-password",auth,async(req,res)=>{
+  try{
+    const password=String(req.body?.password||"");
+    if(!req.user.mustChangePassword) return res.status(400).json({message:"A temporary password change is not pending."});
+    if(!isStrongPassword(password)) return res.status(400).json({message:"Password must be at least 8 characters and include a letter and a number."});
+    const passwordHash=await bcrypt.hash(password,12);
+    await prisma.user.update({where:{id:req.user.id},data:{passwordHash,mustChangePassword:false,tokenVersion:{increment:1}}});
+    return res.json({message:"Your password has been updated. Please sign in again with your new password."});
+  }catch(e){console.error("[TEMPORARY PASSWORD CHANGE]",e?.message||e);return res.status(500).json({message:"Unable to update your password. Please try again."});}
 });
 
 app.post("/api/auth/reset-password", async (req,res)=>{
@@ -2154,6 +2167,22 @@ app.get("/api/admin/users",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN","FIN
     res.json(paged?{rows:users,page,pageSize,total,pageCount:Math.max(1,Math.ceil(total/pageSize))}:users);
   }catch(e){console.error("Admin users error:",e);res.status(500).json({message:"Unable to load users"});}
 });
+
+app.post("/api/admin/users/:id/temporary-password",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN","SUPPORT_ADMIN"),forgotLimiter,async(req,res)=>{
+  const memberId=String(req.params.id||"").trim();
+  try{
+    const member=await prisma.user.findUnique({where:{id:memberId},select:{id:true,name:true,email:true,status:true}});
+    if(!member) return res.status(404).json({message:"Member was not found."});
+    if(member.status!=="ACTIVE") return res.status(400).json({message:"Reactivate this member account before resetting its password."});
+    const temporaryPassword=crypto.randomBytes(12).toString("base64url");
+    const passwordHash=await bcrypt.hash(temporaryPassword,12);
+    await prisma.user.update({where:{id:member.id},data:{passwordHash,mustChangePassword:true,resetToken:null,resetTokenExpires:null,tokenVersion:{increment:1}}});
+    await logAdminAction(req,"TEMPORARY_PASSWORD_GENERATED","USER",member.id,member.email,{mustChangePassword:true});
+    res.set("Cache-Control","no-store");
+    return res.json({temporaryPassword,message:"Temporary password generated. Share it privately. The member must change it at their next login."});
+  }catch(e){console.error("[ADMIN TEMPORARY PASSWORD]",e?.message||e);return res.status(500).json({message:"Unable to generate a temporary password."});}
+});
+
 app.post("/api/admin/users/:id/password-reset",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN","SUPPORT_ADMIN"),forgotLimiter,async(req,res)=>{
   const memberId=String(req.params.id||"").trim();
   try{
