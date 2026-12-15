@@ -1401,7 +1401,7 @@ function AdminActivePlans(){
  useEffect(()=>{const timer=setTimeout(()=>load(1,query),300);return()=>clearTimeout(timer)},[query]);
  const moneyValue=value=>money(value||0);
  return <section className="adminsection admin-active-plans">
-  <div className="adminsectionhead"><div><span className="pill">MEMBERSHIP OVERVIEW</span><h1>Active Plan Members</h1><p className="muted">Members with an assigned plan and an ACTIVE plan status and ACTIVE account, so they can use their referral tools.</p></div><button className="secondary" onClick={()=>load(page,query)} disabled={loading}><RefreshCw size={16}/>{loading?"Refreshing…":"Refresh"}</button></div>
+  <div className="adminsectionhead"><div><span className="pill">MEMBERSHIP OVERVIEW</span><h1>Members with Plans</h1><p className="muted">Members with an assigned plan and an ACTIVE plan status and ACTIVE account, so they can use their referral tools.</p></div><button className="secondary" onClick={()=>load(page,query)} disabled={loading}><RefreshCw size={16}/>{loading?"Refreshing…":"Refresh"}</button></div>
   <div className="adminstats"><div className="adminstat"><PackageIcon size={19}/><span>Members with active plans</span><strong>{total.toLocaleString()}</strong></div></div>
   <div className="adminsearch"><Search size={17}/><input placeholder="Search name, email, phone or referral code" value={query} onChange={e=>setQuery(e.target.value)}/></div>
   {error&&<div className="error" role="alert">{error}<button className="secondary" onClick={()=>load(page,query)}>Retry</button></div>}
