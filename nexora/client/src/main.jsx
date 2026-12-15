@@ -1109,7 +1109,7 @@ function AdminNotificationCenter({admin,onNavigate}){
 
 function AdminApp(){
  const adminRequestedPage=new URLSearchParams(window.location.search).get("adminPage");
- const adminInitialPage=["overview","analytics","mission","users","transactions","deposits","paybillverify","withdrawals","packages","advertising","marketplace","serviceRequests","announcements","support","activity","paymentconfig","health","loginactivity","security","admins","connectorders"].includes(adminRequestedPage)?adminRequestedPage:"overview";
+ const adminInitialPage=["overview","analytics","mission","users","activeplans","transactions","deposits","paybillverify","withdrawals","packages","advertising","marketplace","serviceRequests","announcements","support","activity","paymentconfig","health","loginactivity","security","admins","connectorders"].includes(adminRequestedPage)?adminRequestedPage:"overview";
  const [admin,setAdmin]=useState(null),[loading,setLoading]=useState(true),[page,setPage]=useState(adminInitialPage),[data,setData]=useState({overview:null,users:[],usersMeta:{page:1,pageSize:50,total:0,pageCount:1},transactions:[],withdrawals:[],packages:[],announcements:[],deposits:[],adProducts:[],adSubmissions:[],marketProducts:[],marketOrders:[],connectOrders:[]}),[error,setError]=useState(""),[search,setSearch]=useState(""),[mobile,setMobile]=useState(false),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[busyMessage,setBusyMessage]=useState(""),[sectionLoading,setSectionLoading]=useState(""),[sectionErrors,setSectionErrors]=useState({}),[usersFetching,setUsersFetching]=useState(false),[userQuery,setUserQuery]=useState({q:"",country:"",status:"",page:1,pageSize:50}),[networkOnline,setNetworkOnline]=useState(()=>typeof navigator==="undefined"||navigator.onLine!==false),[universalQuery,setUniversalQuery]=useState(""),[universalResults,setUniversalResults]=useState([]),[universalOpen,setUniversalOpen]=useState(false),[universalBusy,setUniversalBusy]=useState(false);
  const pageRef=useRef(page);pageRef.current=page;
  useEffect(()=>{try{if(["earning","marketplace","academy","products","services","connect","balloon","wallet","dashboard"].includes(page))localStorage.setItem("nexora-member-last-dashboard",page)}catch{}},[page]);
@@ -1175,7 +1175,7 @@ function AdminApp(){
  useEffect(()=>{
   const handlePopState=()=>{
    const requested=new URLSearchParams(window.location.search).get("adminPage");
-   const valid=["overview","mission","users","transactions","deposits","paybillverify","withdrawals","packages","advertising","marketplace","serviceRequests","announcements","support","activity","paymentconfig","health","loginactivity","security","admins","connectorders"];
+   const valid=["overview","mission","users","activeplans","transactions","deposits","paybillverify","withdrawals","packages","advertising","marketplace","serviceRequests","announcements","support","activity","paymentconfig","health","loginactivity","security","admins","connectorders"];
    adminHistoryRef.current=true;
    setPage(valid.includes(requested)?requested:"overview");
    setMobile(false);
@@ -1227,7 +1227,7 @@ function AdminApp(){
  if(loading&&!admin)return <NexoraSplash label="Opening admin console…"/>;
  if(!admin)return <AdminLogin onLogin={a=>{setAdmin(a);if(a.role==="CONNECT_ADMIN"){pageRef.current="connectorders";setPage("connectorders");}setLoading(false);}}/>;
  const r=admin.role;
- const nav=r==="CONNECT_ADMIN"?[["connectorders","Internet Services",Wifi]]:[["overview","Overview",BarChart3],["analytics","Analytics",Activity],["users","Users",UsersRound]];
+ const nav=r==="CONNECT_ADMIN"?[["connectorders","Internet Services",Wifi]]:[["overview","Overview",BarChart3],["analytics","Analytics",Activity],["users","Users",UsersRound],["activeplans","Active plans",PackageIcon]];
  if(r!=="CONNECT_ADMIN"){
   if(["SUPER_ADMIN","ADMIN","FINANCE_ADMIN"].includes(r))nav.push(["mission","Mission Control",Activity]);
   if(["SUPER_ADMIN","ADMIN","FINANCE_ADMIN"].includes(r))nav.push(["transactions","Transactions",ReceiptText],["deposits","Wallet deposits",WalletCards],["paybillverify","Paybill verification",BadgeCheck],["withdrawals","Withdrawals",HandCoins]);
@@ -1248,7 +1248,7 @@ function AdminApp(){
   case "overview":pageContent=<AdminOverview data={data.overview} onRefresh={()=>load(false)}/>;break;
   case "analytics":pageContent=<AdminAnalytics/>;break;
   case "mission":pageContent=["SUPER_ADMIN","ADMIN","FINANCE_ADMIN"].includes(admin.role)?<AdminMissionControl/>:<AdminOverview data={data.overview}/>;break;
-  case "users":pageContent=<AdminUsers rows={data.users} search={search} setSearch={setSearch} action={action} pagination={data.usersMeta} userQuery={userQuery} onQueryChange={loadUsersPage} queryLoading={usersFetching} canAssignReferrer={["SUPER_ADMIN","ADMIN"].includes(admin.role)}/>;break;
+  case "activeplans":pageContent=<AdminActivePlans/>;break;\n  case "users":pageContent=<AdminUsers rows={data.users} search={search} setSearch={setSearch} action={action} pagination={data.usersMeta} userQuery={userQuery} onQueryChange={loadUsersPage} queryLoading={usersFetching} canAssignReferrer={["SUPER_ADMIN","ADMIN"].includes(admin.role)}/>;break;
   case "transactions":pageContent=<AdminTransactions rows={data.transactions}/>;break;
   case "repair":pageContent=<AdminPaymentRepair action={action}/>;break;
   case "paybillverify":pageContent=<AdminPaybillVerify action={action}/>;break;
@@ -1382,6 +1382,41 @@ function AdminPlanModal({user,onClose,action}){
    </div>
   </div>
  </div>,document.body);
+}
+function AdminActivePlans(){
+ const [rows,setRows]=useState([]),[total,setTotal]=useState(0),[page,setPage]=useState(1),[query,setQuery]=useState(""),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const pageSize=50;
+ const load=async(nextPage=page,nextQuery=query)=>{
+  setLoading(true);setError("");
+  try{
+   const params=new URLSearchParams({paged:"1",page:String(nextPage),pageSize:String(pageSize),planStatus:"ACTIVE"});
+   if(nextQuery.trim())params.set("q",nextQuery.trim());
+   const result=await adminApi(`/admin/users?${params.toString()}`);
+   setRows(result.rows||[]);setTotal(Number(result.total||0));setPage(Number(result.page||nextPage));
+  }catch(e){setError(e.message||"Unable to load members with active plans.");}
+  finally{setLoading(false);}
+ };
+ useEffect(()=>{load(1,"");},[]);
+ useEffect(()=>{const timer=setTimeout(()=>load(1,query),300);return()=>clearTimeout(timer)},[query]);
+ const moneyValue=value=>new Intl.NumberFormat("en",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(value||0));
+ return <section className="adminsection admin-active-plans">
+  <div className="adminsectionhead"><div><span className="pill">MEMBERSHIP OVERVIEW</span><h1>Users with active plans</h1><p className="muted">A dedicated list of members whose plan status is currently ACTIVE. Account status is shown separately.</p></div><button className="secondary" onClick={()=>load(page,query)} disabled={loading}><RefreshCw size={16}/>{loading?"Refreshing…":"Refresh"}</button></div>
+  <div className="adminstats"><div className="adminstat"><PackageIcon size={19}/><span>Members with active plans</span><strong>{total.toLocaleString()}</strong></div></div>
+  <div className="adminsearch"><Search size={17}/><input placeholder="Search name, email, phone or referral code" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+  {error&&<div className="error" role="alert">{error}<button className="secondary" onClick={()=>load(page,query)}>Retry</button></div>}
+  <div className="admin-active-plan-list">
+   {rows.map(u=><article className="admin-active-plan-card" key={u.id}>
+    <div className="admin-active-plan-member"><b>{u.name||"Member"}</b><span>{u.email}</span><small>{u.phone||"No phone number"} · {u.countryName||u.countryCode||"Country unavailable"}</small></div>
+    <div className="admin-active-plan-meta"><span>PLAN</span><b>{u.package?.name||"Plan not found"}</b><small>{u.package?.price==null?"":moneyValue(u.package.price)}</small></div>
+    <div className="admin-active-plan-meta"><span>PLAN STATUS</span><strong className="adminstatus active">ACTIVE</strong></div>
+    <div className="admin-active-plan-meta"><span>ACCOUNT STATUS</span><b>{u.status||"Unknown"}</b></div>
+    <div className="admin-active-plan-meta"><span>JOINED</span><b>{u.createdAt?new Date(u.createdAt).toLocaleDateString():"—"}</b></div>
+   </article>)}
+   {!loading&&!rows.length&&!error&&<div className="adminempty">No users currently have an active plan.</div>}
+   {loading&&<div className="adminloading">Loading active plan members…</div>}
+  </div>
+  <div className="admin-active-plan-pagination"><span className="muted small">Showing {total?((page-1)*pageSize+1):0}–{Math.min(page*pageSize,total)} of {total}</span><div className="rowactions"><button className="secondary" disabled={loading||page<=1} onClick={()=>load(page-1,query)}>Previous</button><button className="secondary" disabled={loading||page*pageSize>=total} onClick={()=>load(page+1,query)}>Next</button></div></div>
+ </section>;
 }
 function AdminUsers({rows,search,setSearch,action,pagination={page:1,pageSize:50,total:0,pageCount:1},userQuery={q:"",country:"",status:"",page:1,pageSize:50},onQueryChange,queryLoading=false,canAssignReferrer=false}){
  const [balanceOpen,setBalanceOpen]=useState(false),[detail,setDetail]=useState(null),[detailsLoading,setDetailsLoading]=useState(false),[planUserId,setPlanUserId]=useState(null),[countryFilter,setCountryFilter]=useState(userQuery.country||""),[statusFilter,setStatusFilter]=useState(userQuery.status||"");
