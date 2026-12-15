@@ -1390,7 +1390,7 @@ function AdminActivePlans(){
  const load=async(nextPage=page,nextQuery=query)=>{
   setLoading(true);setError("");
   try{
-   const params=new URLSearchParams({paged:"1",page:String(nextPage),pageSize:String(pageSize),hasPlan:"1"});
+   const params=new URLSearchParams({paged:"1",page:String(nextPage),pageSize:String(pageSize),hasPlan:"1",planStatus:"ACTIVE",status:"ACTIVE"});
    if(nextQuery.trim())params.set("q",nextQuery.trim());
    const result=await adminApi(`/admin/users?${params.toString()}`);
    setRows(result.rows||[]);setTotal(Number(result.total||0));setPage(Number(result.page||nextPage));
@@ -1401,8 +1401,8 @@ function AdminActivePlans(){
  useEffect(()=>{const timer=setTimeout(()=>load(1,query),300);return()=>clearTimeout(timer)},[query]);
  const moneyValue=value=>money(value||0);
  return <section className="adminsection admin-active-plans">
-  <div className="adminsectionhead"><div><span className="pill">MEMBERSHIP OVERVIEW</span><h1>Members with plans</h1><p className="muted">All members with a plan assigned, regardless of plan status or account status.</p></div><button className="secondary" onClick={()=>load(page,query)} disabled={loading}><RefreshCw size={16}/>{loading?"Refreshing…":"Refresh"}</button></div>
-  <div className="adminstats"><div className="adminstat"><PackageIcon size={19}/><span>Members with assigned plans</span><strong>{total.toLocaleString()}</strong></div></div>
+  <div className="adminsectionhead"><div><span className="pill">MEMBERSHIP OVERVIEW</span><h1>Active Plan Members</h1><p className="muted">Members with an assigned plan and an ACTIVE plan status and ACTIVE account, so they can use their referral tools.</p></div><button className="secondary" onClick={()=>load(page,query)} disabled={loading}><RefreshCw size={16}/>{loading?"Refreshing…":"Refresh"}</button></div>
+  <div className="adminstats"><div className="adminstat"><PackageIcon size={19}/><span>Members with active plans</span><strong>{total.toLocaleString()}</strong></div></div>
   <div className="adminsearch"><Search size={17}/><input placeholder="Search name, email, phone or referral code" value={query} onChange={e=>setQuery(e.target.value)}/></div>
   {error&&<div className="error" role="alert">{error}<button className="secondary" onClick={()=>load(page,query)}>Retry</button></div>}
   <div className="admin-active-plan-list">
@@ -1413,8 +1413,8 @@ function AdminActivePlans(){
     <div className="admin-active-plan-meta"><span>ACCOUNT STATUS</span><b>{u.status||"Unknown"}</b></div>
     <div className="admin-active-plan-meta"><span>JOINED</span><b>{u.createdAt?new Date(u.createdAt).toLocaleDateString():"—"}</b></div>
    </article>)}
-   {!loading&&!rows.length&&!error&&<div className="adminempty">No members currently have an assigned plan.</div>}
-   {loading&&<div className="adminloading">Loading assigned plan members…</div>}
+   {!loading&&!rows.length&&!error&&<div className="adminempty">No members currently qualify with an active plan and active account.</div>}
+   {loading&&<div className="adminloading">Loading eligible active-plan members…</div>}
   </div>
   <div className="admin-active-plan-pagination"><span className="muted small">Showing {total?((page-1)*pageSize+1):0}–{Math.min(page*pageSize,total)} of {total}</span><div className="rowactions"><button className="secondary" disabled={loading||page<=1} onClick={()=>load(page-1,query)}>Previous</button><button className="secondary" disabled={loading||page*pageSize>=total} onClick={()=>load(page+1,query)}>Next</button></div></div>
  </section>;
