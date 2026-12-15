@@ -1398,7 +1398,7 @@ function AdminActivePlans(){
  };
  useEffect(()=>{load(1,"");},[]);
  useEffect(()=>{const timer=setTimeout(()=>load(1,query),300);return()=>clearTimeout(timer)},[query]);
- const moneyValue=value=>new Intl.NumberFormat("en",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(value||0));
+ const moneyValue=value=>money(value||0);
  return <section className="adminsection admin-active-plans">
   <div className="adminsectionhead"><div><span className="pill">MEMBERSHIP OVERVIEW</span><h1>Users with active plans</h1><p className="muted">A dedicated list of members whose plan status is currently ACTIVE. Account status is shown separately.</p></div><button className="secondary" onClick={()=>load(page,query)} disabled={loading}><RefreshCw size={16}/>{loading?"Refreshing…":"Refresh"}</button></div>
   <div className="adminstats"><div className="adminstat"><PackageIcon size={19}/><span>Members with active plans</span><strong>{total.toLocaleString()}</strong></div></div>
