@@ -1227,7 +1227,7 @@ function AdminApp(){
  if(loading&&!admin)return <NexoraSplash label="Opening admin console…"/>;
  if(!admin)return <AdminLogin onLogin={a=>{setAdmin(a);if(a.role==="CONNECT_ADMIN"){pageRef.current="connectorders";setPage("connectorders");}setLoading(false);}}/>;
  const r=admin.role;
- const nav=r==="CONNECT_ADMIN"?[["connectorders","Internet Services",Wifi]]:[["overview","Overview",BarChart3],["analytics","Analytics",Activity],["users","Users",UsersRound],["activeplans","Active plans",PackageIcon]];
+ const nav=r==="CONNECT_ADMIN"?[["connectorders","Internet Services",Wifi]]:[["overview","Overview",BarChart3],["analytics","Analytics",Activity],["users","Users",UsersRound],["activeplans","Assigned plans",PackageIcon]];
  if(r!=="CONNECT_ADMIN"){
   if(["SUPER_ADMIN","ADMIN","FINANCE_ADMIN"].includes(r))nav.push(["mission","Mission Control",Activity]);
   if(["SUPER_ADMIN","ADMIN","FINANCE_ADMIN"].includes(r))nav.push(["transactions","Transactions",ReceiptText],["deposits","Wallet deposits",WalletCards],["paybillverify","Paybill verification",BadgeCheck],["withdrawals","Withdrawals",HandCoins]);
@@ -1376,7 +1376,7 @@ function AdminPlanModal({user,onClose,action}){
    <div className="adminplanconfirm">
     <div className="adminplansummary"><span>Current plan</span><strong>{planName}</strong><small>{user.package?planPrice+" · ":""}<b className={`adminstatus ${status.toLowerCase().replaceAll(" ","-")}`}>{status}</b></small></div>
     {!confirm?<>
-     <div className="adminplanassignbox"><h3><PackageIcon size={17}/> Assign a plan</h3><p className="muted">Grant or change this member's plan directly. This does not charge the member or create a referral commission.</p><label>Choose plan<select value={selectedPackageId} onChange={e=>setSelectedPackageId(e.target.value)} disabled={busy||packagesLoading}><option value="">Select a plan…</option>{packages.map(p=><option key={p.id} value={p.id}>{p.name} — {money(p.price)}{p.badge?" · "+p.badge:""}</option>)}</select></label><button className="primary" disabled={busy||packagesLoading||!selectedPackageId} onClick={assignSelected}>{busy?<><LoaderCircle size={15} className="spin"/> Processing…</>:<><UserCheck size={15}/> Assign selected plan</>}</button>{packagesLoading&&<small className="muted">Loading available plans…</small>}{!packagesLoading&&!packages.length&&<small className="muted">No active plans are available. Activate a plan in Packages first.</small>}</div>
+     <div className="adminplanassignbox"><h3><PackageIcon size={17}/> Assign a plan</h3><p className="muted">Grant or change this member's plan directly. This does not charge the member or create a referral commission.</p><label>Choose plan<select value={selectedPackageId} onChange={e=>setSelectedPackageId(e.target.value)} disabled={busy||packagesLoading}><option value="">Select a plan…</option>{packages.map(p=><option key={p.id} value={p.id}>{p.name} — {money(p.price)}{p.badge?" · "+p.badge:""}</option>)}</select></label><button className="primary" disabled={busy||packagesLoading||!selectedPackageId} onClick={assignSelected}>{busy?<><LoaderCircle size={15} className="spin"/> Processing…</>:<><UserCheck size={15}/> Assign selected plan</>}</button>{packagesLoading&&<small className="muted">Loading available plans…</small>}{!packagesLoading&&!packages.length&&<small className="muted">No assigned plans are available. Activate a plan in Packages first.</small>}</div>
      {user.package&&<><p className="muted">Other plan controls. Historical payment records are preserved.</p><div className="adminplanchoices">{canReactivate?<button className="rowaction successaction" disabled={busy} onClick={()=>choose("REACTIVATE")}><UserCheck size={15}/> Reactivate plan</button>:<><button className="rowaction warningaction" disabled={busy} onClick={()=>choose("SUSPEND")}><Clock3 size={15}/> Suspend plan</button><button className="rowaction dangeraction" disabled={busy} onClick={()=>choose("DEACTIVATE")}><Ban size={15}/> Deactivate plan</button></>}<button className="rowaction dangeraction" disabled={busy} onClick={()=>choose("REMOVE")}><Trash2 size={15}/> Remove plan</button></div></>}
      <div className="rowactions"><button className="secondary" disabled={busy} onClick={onClose}>Close</button></div>
     </>:<div className="adminplanwarning"><div className="adminplanwarningicon"><AlertTriangle size={20}/></div><div><h3>{confirm.title}</h3><p>{confirm.message}</p></div><div className="adminplanoptions"><button className="secondary" disabled={busy} onClick={()=>setConfirm(null)}>Cancel</button><button className={`rowaction ${confirm.tone==='success'?'successaction':confirm.tone==='warning'?'warningaction':'dangeraction'}`} disabled={busy} onClick={submit}>{busy?<><LoaderCircle size={15} className="spin"/> Processing…</>:confirm.button}</button></div></div>}
@@ -1390,31 +1390,31 @@ function AdminActivePlans(){
  const load=async(nextPage=page,nextQuery=query)=>{
   setLoading(true);setError("");
   try{
-   const params=new URLSearchParams({paged:"1",page:String(nextPage),pageSize:String(pageSize),planStatus:"ACTIVE"});
+   const params=new URLSearchParams({paged:"1",page:String(nextPage),pageSize:String(pageSize),hasPlan:"1"});
    if(nextQuery.trim())params.set("q",nextQuery.trim());
    const result=await adminApi(`/admin/users?${params.toString()}`);
    setRows(result.rows||[]);setTotal(Number(result.total||0));setPage(Number(result.page||nextPage));
-  }catch(e){setError(e.message||"Unable to load members with active plans.");}
+  }catch(e){setError(e.message||"Unable to load members with assigned plans.");}
   finally{setLoading(false);}
  };
  useEffect(()=>{load(1,"");},[]);
  useEffect(()=>{const timer=setTimeout(()=>load(1,query),300);return()=>clearTimeout(timer)},[query]);
  const moneyValue=value=>money(value||0);
  return <section className="adminsection admin-active-plans">
-  <div className="adminsectionhead"><div><span className="pill">MEMBERSHIP OVERVIEW</span><h1>Users with active plans</h1><p className="muted">A dedicated list of members whose plan status is currently ACTIVE. Account status is shown separately.</p></div><button className="secondary" onClick={()=>load(page,query)} disabled={loading}><RefreshCw size={16}/>{loading?"Refreshing…":"Refresh"}</button></div>
-  <div className="adminstats"><div className="adminstat"><PackageIcon size={19}/><span>Members with active plans</span><strong>{total.toLocaleString()}</strong></div></div>
+  <div className="adminsectionhead"><div><span className="pill">MEMBERSHIP OVERVIEW</span><h1>Members with plans</h1><p className="muted">All members with a plan assigned, regardless of plan status or account status.</p></div><button className="secondary" onClick={()=>load(page,query)} disabled={loading}><RefreshCw size={16}/>{loading?"Refreshing…":"Refresh"}</button></div>
+  <div className="adminstats"><div className="adminstat"><PackageIcon size={19}/><span>Members with assigned plans</span><strong>{total.toLocaleString()}</strong></div></div>
   <div className="adminsearch"><Search size={17}/><input placeholder="Search name, email, phone or referral code" value={query} onChange={e=>setQuery(e.target.value)}/></div>
   {error&&<div className="error" role="alert">{error}<button className="secondary" onClick={()=>load(page,query)}>Retry</button></div>}
   <div className="admin-active-plan-list">
    {rows.map(u=><article className="admin-active-plan-card" key={u.id}>
     <div className="admin-active-plan-member"><b>{u.name||"Member"}</b><span>{u.email}</span><small>{u.phone||"No phone number"} · {u.countryName||u.countryCode||"Country unavailable"}</small></div>
     <div className="admin-active-plan-meta"><span>PLAN</span><b>{u.package?.name||"Plan not found"}</b><small>{u.package?.price==null?"":moneyValue(u.package.price)}</small></div>
-    <div className="admin-active-plan-meta"><span>PLAN STATUS</span><strong className="adminstatus active">ACTIVE</strong></div>
+    <div className="admin-active-plan-meta"><span>PLAN STATUS</span><strong className={`adminstatus ${String(u.planStatus||"UNKNOWN").toLowerCase()}`}>{u.planStatus||"Not specified"}</strong></div>
     <div className="admin-active-plan-meta"><span>ACCOUNT STATUS</span><b>{u.status||"Unknown"}</b></div>
     <div className="admin-active-plan-meta"><span>JOINED</span><b>{u.createdAt?new Date(u.createdAt).toLocaleDateString():"—"}</b></div>
    </article>)}
-   {!loading&&!rows.length&&!error&&<div className="adminempty">No users currently have an active plan.</div>}
-   {loading&&<div className="adminloading">Loading active plan members…</div>}
+   {!loading&&!rows.length&&!error&&<div className="adminempty">No members currently have an assigned plan.</div>}
+   {loading&&<div className="adminloading">Loading assigned plan members…</div>}
   </div>
   <div className="admin-active-plan-pagination"><span className="muted small">Showing {total?((page-1)*pageSize+1):0}–{Math.min(page*pageSize,total)} of {total}</span><div className="rowactions"><button className="secondary" disabled={loading||page<=1} onClick={()=>load(page-1,query)}>Previous</button><button className="secondary" disabled={loading||page*pageSize>=total} onClick={()=>load(page+1,query)}>Next</button></div></div>
  </section>;
@@ -1764,7 +1764,7 @@ function PromoterDashboard({me,referrals,earnings,goPage}){
  </section>;
 }
 function HowYouEarn({goPage}){
- const levels=[["Starter","Qualifying direct referral commissions, according to the active plan rules."],["Growth","Qualifying referral commissions for the levels included in the active plan."],["Pro","Qualifying referral commissions for the levels included in the active plan."],["Elite","Qualifying referral commissions for the levels included in the active plan."],["Premium","Qualifying referral commissions across the five plan levels, plus access to approved advertising tools."]];
+ const levels=[["Starter","Qualifying direct referral commissions, according to the assigned plan rules."],["Growth","Qualifying referral commissions for the levels included in the assigned plan."],["Pro","Qualifying referral commissions for the levels included in the assigned plan."],["Elite","Qualifying referral commissions for the levels included in the assigned plan."],["Premium","Qualifying referral commissions across the five plan levels, plus access to approved advertising tools."]];
  return <section style={{maxWidth:1200,margin:"0 auto",padding:"clamp(12px,2vw,28px)"}}>
   <div className="sectionhead"><div><span className="pill">NEXORA · TRANSPARENCY</span><h1>How You Earn</h1><p className="muted">A plain-language guide to referral commissions, Premium advertising and recorded activity.</p></div><button className="secondary" onClick={()=>goPage("dashboardhub")}>← Dashboard Hub</button></div>
   <div className="notice"><Info size={16}/> Approximate / performance-based • not a fixed guaranteed salary. NEXORA does not promise earnings, returns or a specific outcome.</div>
@@ -2889,7 +2889,7 @@ function NexoraTrustCentre({me,transactions=[],earnings=[],goPage}){
  const failed=(Array.isArray(transactions)?transactions:[]).filter(x=>["FAILED","REJECTED"].includes(String(x.status||"").toUpperCase()));
  const [expanded,setExpanded]=useState("earnings");
  const rules=[
-  {id:"earnings",title:"Earnings and membership",body:"Referral commissions depend on the member's active plan, eligible activity and the platform's recorded transaction. Advertising tasks require the eligibility stated on each campaign, valid evidence and review. A referral link or social post alone does not guarantee payment."},
+  {id:"earnings",title:"Earnings and membership",body:"Referral commissions depend on the member's assigned plan, eligible activity and the platform's recorded transaction. Advertising tasks require the eligibility stated on each campaign, valid evidence and review. A referral link or social post alone does not guarantee payment."},
   {id:"wallet",title:"Wallet, fees and withdrawals",body:"Review the amount, fee, net payout and destination shown before confirming a financial action. Available balance and pending items are different. Keep transaction references and check the current status before repeating a payment."},
   {id:"marketplace",title:"Marketplace safety",body:"Read the full listing, seller details, price, delivery terms and order status. Keep communications and order references. Use the dispute or support flow for a genuine problem; never send a seller your password, M-Pesa PIN or one-time code."},
   {id:"privacy",title:"Account security and privacy",body:"Use a unique password, keep your phone and email current, log out of shared devices and never share login credentials or payment codes. Contact official support if you suspect unauthorised access."},
@@ -3125,7 +3125,7 @@ function Dashboard({me,referrals,earnings=[],analytics,goPage,openMarketplace,go
   {depositOpen&&<DepositModal onClose={()=>setDepositOpen(false)} load={load} countryCode={me.user.countryCode||"KE"} countryName={me.user.countryName||"your country"} defaultPhone={me.user.phone||""} paymentConfig={paymentConfig}/>} 
  </div>
 }
-function Analytics({data,earnings,referrals}){if(!data)return <section><div className="panel"><p>Loading analytics…</p></div></section>;return <section><div className="sectionhead"><div><span className="pill">PERFORMANCE CENTER</span><h1>Referral analytics</h1><p className="muted">Understand your network activity and the history of recorded commissions.</p></div><RefreshCw size={18}/></div><div className="cards three"><Card title="Direct members" value={data.directCount}/><Card title="Level 2 members" value={data.level2Count}/><Card title="Members with plans" value={data.paidReferrals}/></div><div className="analyticsgrid"><div className="panel"><h3>Network conversion</h3><div className="bigmetric">{data.conversion}%</div><p className="muted">Percentage of direct referrals with an active plan.</p><div className="progress"><i style={{width:`${data.conversion}%`}}/></div></div><div className="panel"><h3>Commission mix</h3><div className="analyticbars"><div><span>Direct</span><b>{money(data.directCommission)}</b><i style={{width:`${data.totalCommission?data.directCommission/data.totalCommission*100:0}%`}}/></div><div><span>Level 2</span><b>{money(data.level2Commission)}</b><i style={{width:`${data.totalCommission?data.level2Commission/data.totalCommission*100:0}%`}}/></div></div></div></div><div className="panel"><h3>Network snapshot</h3><div className="networkcards"><div><span>New this month</span><strong>{data.month.directReferrals}</strong></div><div><span>Commissions this month</span><strong>{money(data.month.commissions)}</strong></div><div><span>All-time commissions</span><strong>{money(data.totalCommission)}</strong></div></div></div></section>}
+function Analytics({data,earnings,referrals}){if(!data)return <section><div className="panel"><p>Loading analytics…</p></div></section>;return <section><div className="sectionhead"><div><span className="pill">PERFORMANCE CENTER</span><h1>Referral analytics</h1><p className="muted">Understand your network activity and the history of recorded commissions.</p></div><RefreshCw size={18}/></div><div className="cards three"><Card title="Direct members" value={data.directCount}/><Card title="Level 2 members" value={data.level2Count}/><Card title="Members with plans" value={data.paidReferrals}/></div><div className="analyticsgrid"><div className="panel"><h3>Network conversion</h3><div className="bigmetric">{data.conversion}%</div><p className="muted">Percentage of direct referrals with an assigned plan.</p><div className="progress"><i style={{width:`${data.conversion}%`}}/></div></div><div className="panel"><h3>Commission mix</h3><div className="analyticbars"><div><span>Direct</span><b>{money(data.directCommission)}</b><i style={{width:`${data.totalCommission?data.directCommission/data.totalCommission*100:0}%`}}/></div><div><span>Level 2</span><b>{money(data.level2Commission)}</b><i style={{width:`${data.totalCommission?data.level2Commission/data.totalCommission*100:0}%`}}/></div></div></div></div><div className="panel"><h3>Network snapshot</h3><div className="networkcards"><div><span>New this month</span><strong>{data.month.directReferrals}</strong></div><div><span>Commissions this month</span><strong>{money(data.month.commissions)}</strong></div><div><span>All-time commissions</span><strong>{money(data.totalCommission)}</strong></div></div></div></section>}
 function Marketing({me,copy,copyCode,copiedKind,share}){
  const hasPackage=Boolean(me?.package);
  const link=`${location.origin}/?ref=${me.user.referralCode}`;
@@ -3695,7 +3695,7 @@ function Referrals({data,earnings,me,copy,copyCode,copiedKind,share,packages=[],
           <button type="button" className="iconbtn" onClick={()=>setEarnInfo(false)}><X size={18}/></button>
          </div>
          <div className="paymentbody">
-          <p className="muted">Commissions are only recorded with an active plan and a qualifying referral purchase. Results depend on your qualifying activity and plan rules.</p>
+          <p className="muted">Commissions are only recorded with an assigned plan and a qualifying referral purchase. Results depend on your qualifying activity and plan rules.</p>
           <ul className="earnterms">
            <li>Activate a plan to unlock your referral link for earning.</li>
            <li>Commissions follow the plan levels your membership can earn from.</li>
@@ -3721,7 +3721,7 @@ function Referrals({data,earnings,me,copy,copyCode,copiedKind,share,packages=[],
          <h3>Plan required to start earning</h3>
          <p className="muted">Your referral link and commission tracking unlock after you purchase a membership plan. Choose a plan to begin — commissions follow the published plan rules only.</p>
          <ul className="earnterms compact">
-          <li>No active plan = referral link stays locked for earning tools.</li>
+          <li>No assigned plan = referral link stays locked for earning tools.</li>
           <li>Qualifying referrals are recorded only after a successful plan purchase by your invitee (where rules allow).</li>
           <li>By continuing to plans you confirm you understand results depend on your qualifying activity and plan rules.</li>
          </ul>
