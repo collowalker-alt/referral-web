@@ -7738,7 +7738,7 @@ body.nx-modal-scroll-locked .nx-news-modal-backdrop>*{touch-action:pan-y!importa
  .adminheader>div:nth-child(2){flex:1;min-width:0}
  .admin-universal-search{display:none!important}
  .admin-notice-center{margin-left:auto}
- .admin-notice-center .nx-push-toggle,.admin-notice-center .nx-push-settings-toggle{display:none!important}
+ .admin-notice-center .nx-push-toggle,.admin-notice-center .nx-push-settings-toggle{display:none!important} .admin-notice-center .push-notification-compact{display:none!important}
  .adminuser{display:none}
  .adminsectionhead{flex-wrap:wrap}
  .adminsectionhead>.rowactions{width:100%;justify-content:flex-start}
