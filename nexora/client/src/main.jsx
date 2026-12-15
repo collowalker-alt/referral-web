@@ -2323,7 +2323,7 @@ function App(){
   setReceipt({reference:d.reference,package:p,amount:Number(d.chargeAmount||0),method:"Wallet Balance",status:"PAID",previousBalance:Number(me?.wallet?.balance||0),remainingBalance:Number(d.wallet?.balance||0),createdAt:new Date().toISOString()});
   setMsg(d.message||"Plan activated using your wallet balance.");
  };
- const hasPackage=Boolean(me?.package);
+ const hasPackage=Boolean(me?.package&&String(me?.user?.planStatus||"").toUpperCase()==="ACTIVE");
  const flashCopied=(kind,msg)=>{
   setError("");
   setCopiedKind(kind);
@@ -2333,14 +2333,14 @@ function App(){
   window.__nexoraCopyTimer=setTimeout(()=>{setCopiedKind("");setMsg("")},2600);
  };
  const copy=async()=>{
-  if(!hasPackage){setError("Purchase a plan first to unlock your referral link.");return;}
+  if(!hasPackage){setError("An active plan is required to unlock your referral link.");return;}
   const link=`${location.origin}/?ref=${encodeURIComponent(me.user.referralCode)}`;
   const ok=await copyTextRobust(link);
   if(ok)flashCopied("link","Referral link copied successfully.");
   else{setError("Could not copy automatically. Please copy the referral link manually.");try{window.prompt("Copy your referral link:",link)}catch{}}
  };
  const copyCode=async()=>{
-  if(!hasPackage){setError("Purchase a plan first to unlock your referral code.");return;}
+  if(!hasPackage){setError("An active plan is required to unlock your referral code.");return;}
   const code=String(me.user.referralCode||"");
   const ok=await copyTextRobust(code);
   if(ok)flashCopied("code","Referral code copied successfully.");
