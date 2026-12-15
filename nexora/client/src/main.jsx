@@ -1248,7 +1248,8 @@ function AdminApp(){
   case "overview":pageContent=<AdminOverview data={data.overview} onRefresh={()=>load(false)}/>;break;
   case "analytics":pageContent=<AdminAnalytics/>;break;
   case "mission":pageContent=["SUPER_ADMIN","ADMIN","FINANCE_ADMIN"].includes(admin.role)?<AdminMissionControl/>:<AdminOverview data={data.overview}/>;break;
-  case "activeplans":pageContent=<AdminActivePlans/>;break;\n  case "users":pageContent=<AdminUsers rows={data.users} search={search} setSearch={setSearch} action={action} pagination={data.usersMeta} userQuery={userQuery} onQueryChange={loadUsersPage} queryLoading={usersFetching} canAssignReferrer={["SUPER_ADMIN","ADMIN"].includes(admin.role)}/>;break;
+  case "activeplans":pageContent=<AdminActivePlans/>;break;
+  case "users":pageContent=<AdminUsers rows={data.users} search={search} setSearch={setSearch} action={action} pagination={data.usersMeta} userQuery={userQuery} onQueryChange={loadUsersPage} queryLoading={usersFetching} canAssignReferrer={["SUPER_ADMIN","ADMIN"].includes(admin.role)}/>;break;
   case "transactions":pageContent=<AdminTransactions rows={data.transactions}/>;break;
   case "repair":pageContent=<AdminPaymentRepair action={action}/>;break;
   case "paybillverify":pageContent=<AdminPaybillVerify action={action}/>;break;
