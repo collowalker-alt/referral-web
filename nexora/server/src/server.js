@@ -2152,8 +2152,8 @@ app.post("/api/activity/heartbeat",auth,async(req,res)=>{
 
 app.get("/api/admin/users",adminAuth,requireAdminRole("SUPER_ADMIN","ADMIN","FINANCE_ADMIN","SUPPORT_ADMIN"),async(req,res)=>{
   try{
-    const q=String(req.query.q||"").trim().slice(0,120); const country=String(req.query.country||"").toUpperCase(); const status=String(req.query.status||"").toUpperCase();
-    const where={...(q?{OR:[{name:{contains:q,mode:"insensitive"}},{email:{contains:q,mode:"insensitive"}},{phone:{contains:q}},{referralCode:{contains:q,mode:"insensitive"}},{countryName:{contains:q,mode:"insensitive"}}]}:{}),...(country?{countryCode:country}:{}),...(status?{status}: {})};
+    const q=String(req.query.q||"").trim().slice(0,120); const country=String(req.query.country||"").toUpperCase(); const status=String(req.query.status||"").toUpperCase(); const planStatus=String(req.query.planStatus||"").toUpperCase();
+    const where={...(q?{OR:[{name:{contains:q,mode:"insensitive"}},{email:{contains:q,mode:"insensitive"}},{phone:{contains:q}},{referralCode:{contains:q,mode:"insensitive"}},{countryName:{contains:q,mode:"insensitive"}}]}:{}),...(country?{countryCode:country}:{}),...(status?{status}:{}),...(planStatus?{planStatus}: {})};
     const paged=String(req.query.paged||"") === "1";
     const page=Math.max(1,Math.floor(Number(req.query.page)||1));
     const pageSize=Math.max(10,Math.min(100,Math.floor(Number(req.query.pageSize)||50)));
