@@ -29,7 +29,7 @@ export default function NexoraSpinWin(){
     expert:{range:50,multiplier:40,label:"Expert"}
   }),[]);
   const wheelOdds=({1:8,2:4,3:2.6,5:1.55});
-  const selectedCount=Math.max(1,Math.min(5,Number(pick)||1));
+  const selectedCount=Math.max(1,Math.min(5,pick.split(",").filter(Boolean).length));
   const multiplier=game==="wheel"?(wheelOdds[selectedCount]||8):settings[difficulty].multiplier;
   const play=()=>{
     if(busy)return;
@@ -66,7 +66,7 @@ export default function NexoraSpinWin(){
         <p className="muted small">Selected: {pick.split(",").filter(Boolean).join(", ")||"None"} · {Math.max(1,pick.split(",").filter(Boolean).length)} of 10 numbers</p>
       </>:<>
         <h2>Lucky Number</h2><p className="muted">Choose a difficulty, then predict the number drawn.</p>
-        <div className="nx-spinwin-difficulties">{Object.entries(settings).map(([id,s])=><button type="button" key={id} className={difficulty===id?"selected":""} onClick={()=>{setDifficulty(id);setPick("0");setResult(null);}}>{s.label}<small>1 in {s.range}</small></button>)}</div>
+        <div className="nx-spinwin-difficulties">{Object.entries(settings).map(([id,s])=><button type="button" key={id} disabled={busy} className={difficulty===id?"selected":""} onClick={()=>{setDifficulty(id);setPick("0");setResult(null);}}>{s.label}<small>1 in {s.range}</small></button>)}</div>
         <div className={"nx-lucky-reveal "+(busy?"rolling":"")}><span className="nx-lucky-caption">{busy?"Finding your number…":"Your lucky number"}</span><strong>{rollingNumber===null?"?":rollingNumber}</strong><span className="nx-lucky-range">0 — {settings[difficulty].range-1}</span></div><label className="nx-spinwin-label">Your prediction (0–{settings[difficulty].range-1})<input disabled={busy} type="number" min="0" max={settings[difficulty].range-1} value={pick} onChange={e=>{setPick(e.target.value);setResult(null);}} /></label>
       </>}
       <label className="nx-spinwin-label">Practice stake (minimum KSh 50,000)<input type="number" min="50000" step="1000" value={stake} onChange={e=>setStake(e.target.value)}/></label>
