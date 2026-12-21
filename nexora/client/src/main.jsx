@@ -2288,7 +2288,7 @@ function App(){
  const nav=[
    ["dashboard","Home",BarChart3],["earning","Earning Dashboard",WalletCards],["referrals","Membership & Referrals",UsersRound],["howearn","How You Earn",HandCoins],["promoter","Agent / Promoter",UsersRound],["dashboardhub","Dashboard Hub",LayoutDashboard],["intelligence","NEXORA Intelligence",Sparkles],["trust","Trust Centre",ShieldCheck],["businessbuilder","Business Builder",Wrench],["marketplace","🛒 Shop & Marketplace",Store],["connect","NEXORA Connect",Wifi],["wallet","Wallet & Payments",WalletCards],["spinwin","Spin & Win",Sparkles],["transfer","Send Money",SendHorizontal],["services","NEXORA Services",Wrench],["balloon","Balloon Ventures · SME Funding",WalletCards],["transactions","Orders & Transactions",History],["activity","Activity Centre",Activity],["products","Advertise",Megaphone],["marketing","Marketing Center",Megaphone],["academy","Academy",GraduationCap],["analytics","Analytics",BarChart2],["community","Community",Users2],["notifications","Notifications",Bell],["leaderboard","Leaderboard",Trophy],["challenges","Challenges",Target],["support","Help & Support",LifeBuoy],["security","Profile & Security",Shield],["settings","Settings & Preferences",Settings2]
  ];
- const primaryNavIds=new Set(["dashboardhub","earning","dashboard","marketplace","connect","wallet","transactions"]);
+ const primaryNavIds=new Set(["dashboardhub","earning","dashboard","marketplace","connect","wallet","spinwin","transactions"]);
  const startPayment=async(phone,pkg)=>{
   if(!pkg?.id){setError("Select a plan first.");return;}
   if(me?.user?.countryCode!=="KE"){setError(`Payment methods are coming soon for ${me?.user?.countryName||"your country"}.`);return;}
