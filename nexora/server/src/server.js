@@ -1456,7 +1456,7 @@ app.post("/api/games/play", auth, gameLimiter, async (req,res) => {
       if(debit.count!==1) throw payoutError("Insufficient available wallet balance.",400);
       await db.transaction.create({data:{userId:req.user.id,type:"GAME_STAKE",amount:stake,status:"SUCCESS",reference:stakeRef,metadata:{game,requestKey,selection}}});
       if(payout>0){
-        await db.wallet.update({where:{userId:req.user.id},data:{balance:{increment:payout},totalEarned:{increment:payout}}});
+        await db.wallet.update({where:{userId:req.user.id},data:{balance:{increment:payout},totalEarned:{increment:Math.max(0,payout-stake)}}});
         await db.transaction.create({data:{userId:req.user.id,type:"GAME_PAYOUT",amount:payout,status:"SUCCESS",reference:payoutRef,metadata:{game,requestKey,won:true,multiplier,outcome}}});
       }
       const round=await db.gameRound.create({data:{userId:req.user.id,requestKey,game,stake,selection,outcome,won,multiplier,payout}});
