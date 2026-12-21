@@ -7867,3 +7867,21 @@ body.nx-modal-scroll-locked .nx-news-modal-backdrop>*{touch-action:pan-y!importa
 .nx-spinwin-result{display:grid;justify-items:center;gap:6px;padding:18px;border-radius:14px;text-align:center;background:rgba(148,163,184,.08);border:1px solid var(--border,rgba(148,163,184,.2))}.nx-spinwin-result.won{background:rgba(16,185,129,.1);border-color:rgba(52,211,153,.35)}.nx-spinwin-result-icon{color:#5eead4}.nx-spinwin-result strong{font-size:22px}.nx-spinwin-result span{font-size:13px;color:var(--muted,#aab6c9)}
 .nx-spinwin-history{display:grid;gap:10px}.nx-spinwin-history-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border,rgba(148,163,184,.15));font-size:13px}.nx-spinwin-history-row:last-child{border-bottom:0}.nx-spinwin-history-row b{white-space:nowrap}.nx-spinwin-disclaimer{display:flex;align-items:flex-start;gap:7px}
 @media(max-width:520px){.nx-spinwin-difficulties{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-spinwin-balance{align-items:flex-start;flex-direction:column}.nx-spinwin-balance button{width:100%}.nx-spinwin-history-row{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+/* Animated Spin & Win wheel and lucky-number reveal */
+.nx-wheel-stage{height:286px;display:grid;place-items:center;position:relative;overflow:hidden;margin:2px auto 8px;width:min(100%,330px)}
+.nx-wheel-disc{width:252px;height:252px;border-radius:50%;position:relative;border:9px solid #d6b76b;box-shadow:0 0 0 5px #27364b,0 14px 38px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.3);background:conic-gradient(#0f766e 0deg 36deg,#152b4a 36deg 72deg,#b45309 72deg 108deg,#164e63 108deg 144deg,#7c2d12 144deg 180deg,#1e3a8a 180deg 216deg,#0f766e 216deg 252deg,#7f1d1d 252deg 288deg,#155e75 288deg 324deg,#713f12 324deg 360deg);transition:transform 4.25s cubic-bezier(.12,.72,.12,1);will-change:transform}
+.nx-wheel-disc:before{content:"";position:absolute;inset:8px;border:1px solid rgba(255,255,255,.42);border-radius:50%}
+.nx-wheel-number{position:absolute;left:50%;top:50%;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:white;font-size:17px;font-weight:900;text-shadow:0 2px 4px #000;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.4)}
+.nx-wheel-number.chosen{background:#facc15;color:#172033;text-shadow:none;box-shadow:0 0 0 3px rgba(250,204,21,.3)}
+.nx-wheel-pointer{position:absolute;z-index:4;top:3px;color:#facc15;font-size:32px;line-height:1;text-shadow:0 2px 5px #000}
+.nx-wheel-hub{position:absolute;z-index:3;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#132238;background:linear-gradient(145deg,#fff1b8,#c79b43);border:5px solid #f8e7b0;box-shadow:0 3px 12px #0008}
+.nx-lucky-reveal{min-height:170px;display:grid;place-items:center;align-content:center;gap:8px;border-radius:18px;border:1px solid rgba(45,212,191,.3);background:radial-gradient(circle at center,rgba(45,212,191,.17),rgba(15,23,42,.9) 68%);overflow:hidden;position:relative}
+.nx-lucky-reveal strong{font-size:clamp(54px,15vw,78px);line-height:1;font-weight:950;color:#6ee7d0;text-shadow:0 0 24px rgba(45,212,191,.4);font-variant-numeric:tabular-nums}
+.nx-lucky-caption,.nx-lucky-range{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#aab6c9);font-weight:750}
+.nx-lucky-reveal.rolling strong{animation:nx-number-pop .22s ease-in-out infinite alternate}
+.nx-lucky-reveal.rolling:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.12) 48%,transparent 70%);transform:translateX(-100%);animation:nx-number-sheen .8s linear infinite}
+@keyframes nx-number-pop{from{transform:translateY(-5px) scale(.96);filter:blur(1px)}to{transform:translateY(4px) scale(1.04);filter:blur(0)}}
+@keyframes nx-number-sheen{to{transform:translateX(100%)}}
+@media(max-width:420px){.nx-wheel-stage{height:260px}.nx-wheel-disc{width:226px;height:226px}.nx-wheel-number{transform-origin:center}.nx-wheel-hub{width:52px;height:52px}}
