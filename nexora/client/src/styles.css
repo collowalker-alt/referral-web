@@ -7908,3 +7908,25 @@ body.nx-modal-scroll-locked .nx-news-modal-backdrop>*{touch-action:pan-y!importa
 .nx-markets-disclaimer{margin:0;color:var(--muted,#91a2b8);font-size:10px;line-height:1.55}
 @media(max-width:900px){.nx-markets-grid{grid-template-columns:1fr}.nx-markets-watch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}.nx-markets-panel-title,.nx-markets-categories{grid-column:1/-1}.nx-markets-chart-frame{height:440px}.nx-markets-learning{grid-template-columns:auto 1fr}.nx-markets-learn-points{grid-column:1/-1}}
 @media(max-width:560px){.nx-markets-hero{align-items:flex-start;flex-direction:column;padding:19px}.nx-markets-live{align-self:flex-start}.nx-markets-toolbar{align-items:flex-start}.nx-markets-wallet{padding-left:0;border-left:0}.nx-markets-rate{width:100%;margin-left:0;text-align:left}.nx-markets-watch{display:block}.nx-markets-chart-head{align-items:flex-start;flex-direction:column}.nx-markets-timeframes{width:100%}.nx-markets-chart-frame{height:390px}.nx-markets-learning{grid-template-columns:auto 1fr;padding:15px}.nx-markets-learn-points{grid-template-columns:1fr 1fr}}
+
+
+/* NEXORA Markets practice prediction journal */
+.nx-markets-practice{background:linear-gradient(145deg,rgba(14,29,49,.98),rgba(10,20,35,.98));border:1px solid rgba(101,217,194,.2);border-radius:18px;padding:18px;display:grid;gap:15px}
+.nx-markets-practice-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.nx-markets-practice-head h3{margin:5px 0;font-size:19px;color:#f4f8ff}
+.nx-markets-practice-head p{margin:0;max-width:720px;color:#9eafc4;font-size:11px;line-height:1.6}
+.nx-markets-demo-pill{white-space:nowrap;border:1px solid rgba(245,190,90,.35);background:rgba(245,190,90,.09);color:#f2c879;border-radius:99px;padding:6px 10px;font-size:9px;font-weight:800;letter-spacing:.08em}
+.nx-markets-practice-form{display:grid;grid-template-columns:1.1fr 1fr 1fr 1.6fr auto;gap:9px;align-items:end}
+.nx-markets-practice-form label,.nx-markets-practice-asset{display:grid;gap:6px;color:#9eafc4;font-size:10px}
+.nx-markets-practice-form label select,.nx-markets-practice-note input{min-width:0;width:100%;height:40px;border:1px solid rgba(150,174,205,.2);border-radius:9px;background:#101d30;color:#eaf2ff;padding:0 10px;font-size:11px}
+.nx-markets-practice-asset{align-self:center}.nx-markets-practice-asset b{font-size:13px;color:#f4f8ff}.nx-markets-practice-asset span{font-size:10px}
+.nx-markets-practice-form>button{height:40px;border:0;border-radius:9px;background:#3dc5a6;color:#06251f;padding:0 13px;font-size:10px;font-weight:800;cursor:pointer}
+.nx-markets-practice-list{display:grid;gap:8px}.nx-markets-practice-list-head{display:flex;justify-content:space-between;align-items:center;color:#eaf2ff;font-size:11px}.nx-markets-practice-list-head small{color:#8295ad;font-size:9px}
+.nx-markets-practice-empty{padding:18px;text-align:center;border:1px dashed rgba(150,174,205,.2);border-radius:10px;color:#8193aa;font-size:11px}
+.nx-markets-practice-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid rgba(150,174,205,.13);border-radius:10px;background:rgba(4,13,25,.35)}
+.nx-markets-practice-main{display:grid;gap:4px}.nx-markets-practice-main>b{font-size:11px;color:#eef5ff}.nx-markets-practice-main>span{font-size:10px;font-weight:800}.nx-markets-practice-main small{font-size:9px;color:#8497af}
+.nx-markets-practice-main .up,.nx-markets-practice-status .up{color:#5bd8b3}.nx-markets-practice-main .down,.nx-markets-practice-status .down{color:#ff8b94}
+.nx-markets-practice-status{display:grid;justify-items:end;gap:4px;text-align:right}.nx-markets-practice-status>b{font-size:10px;color:#eaf2ff}.nx-markets-practice-status small{font-size:9px;color:#8fa2b9}.nx-markets-practice-status>div{display:flex;gap:6px;margin-top:3px}.nx-markets-practice-status button{border:1px solid rgba(101,217,194,.3);border-radius:7px;background:rgba(61,197,166,.1);color:#8de8d2;padding:6px 8px;font-size:9px;cursor:pointer}.nx-markets-practice-status button+button{border-color:rgba(255,139,148,.3);background:rgba(255,139,148,.08);color:#ffabb1}
+.nx-markets-practice-foot{margin:0;color:#7f91a8;font-size:9px;line-height:1.5}
+@media(max-width:1000px){.nx-markets-practice-form{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-markets-practice-note{grid-column:1/-1}.nx-markets-practice-form>button{grid-column:1/-1}}
+@media(max-width:560px){.nx-markets-practice{padding:14px}.nx-markets-practice-head{flex-direction:column}.nx-markets-practice-form{grid-template-columns:1fr 1fr}.nx-markets-practice-asset,.nx-markets-practice-note,.nx-markets-practice-form>button{grid-column:1/-1}.nx-markets-practice-row{align-items:flex-start}.nx-markets-practice-status{max-width:52%}}
