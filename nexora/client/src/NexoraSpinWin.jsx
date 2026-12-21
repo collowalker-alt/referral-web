@@ -18,6 +18,8 @@ export default function NexoraSpinWin(){
   const [result,setResult]=useState(null);
   const [history,setHistory]=useState([]);
   const [notice,setNotice]=useState("");
+  const [wheelRotation,setWheelRotation]=useState(0);
+  const [rollingNumber,setRollingNumber]=useState(null);
   const amount=Number(stake);
   const valid=Number.isSafeInteger(amount)&&amount>=50000&&amount<=credits;
   const settings=useMemo(()=>({
@@ -33,16 +35,25 @@ export default function NexoraSpinWin(){
     if(busy)return;
     if(!valid){setNotice(amount<50000?"Minimum practice stake is KSh 50,000.":"Your practice credits are insufficient or the stake is invalid.");return;}
     setNotice("");setResult(null);setBusy(true);setCredits(v=>v-amount);
-    window.setTimeout(()=>{
-      const number= randomInt(game==="wheel"?10:settings[difficulty].range);
-      const success=game==="wheel"?pick.split(",").map(x=>x.trim()).filter(Boolean).includes(String(number)):number===Number(pick);
-      const gross=success?Math.floor(amount*multiplier):0;
-      if(gross)setCredits(v=>v+gross);
-      const round={id:Date.now(),game,stake:amount,number,won:success,payout:gross};
-      setResult(round);setHistory(h=>[round,...h].slice(0,8));setBusy(false);
-    },1200);
+    const range=game==="wheel"?10:settings[difficulty].range;
+    const number=randomInt(range);
+    if(game==="wheel"){
+      setWheelRotation(v=>v+360*7+(360-number*36));
+      window.setTimeout(()=>finishRound(number,amount),4300);
+    }else{
+      let ticks=0;
+      const roll=window.setInterval(()=>{setRollingNumber(randomInt(range));ticks++;},75);
+      window.setTimeout(()=>{window.clearInterval(roll);setRollingNumber(number);finishRound(number,amount);},2200);
+    }
   };
-  const reset=()=>{setCredits(500000);setHistory([]);setResult(null);setNotice("");};
+  const finishRound=(number,stakeAmount)=>{
+    const success=game==="wheel"?pick.split(",").map(x=>x.trim()).includes(String(number)):number===Number(pick);
+    const gross=success?Math.floor(stakeAmount*multiplier):0;
+    if(gross)setCredits(v=>v+gross);
+    const round={id:Date.now(),game,stake:stakeAmount,number,won:success,payout:gross};
+    setResult(round);setHistory(h=>[round,...h].slice(0,8));setBusy(false);
+  };
+  const reset=()=>{setCredits(500000);setHistory([]);setResult(null);setNotice("");setRollingNumber(null);setWheelRotation(0);};
   return <section className="nx-spinwin-page">
     <div className="sectionhead"><div><span className="pill">NEXORA GAMES · PRACTICE</span><h1>Spin &amp; Win</h1><p className="muted">Try the games using simulated credits. No real wallet funds are used.</p></div></div>
     <div className="nx-spinwin-warning"><ShieldCheck size={18}/><span><b>Practice mode only.</b> This version does not debit your Nexora wallet or pay withdrawable prizes.</span></div>
@@ -51,12 +62,12 @@ export default function NexoraSpinWin(){
     <div className="panel nx-spinwin-panel">
       {game==="wheel"?<>
         <h2>Pick a winning number</h2><p className="muted">The demo draws one number from 0 to 9. Choose one or more numbers.</p>
-        <div className="nx-spinwin-numbergrid">{Array.from({length:10},(_,n)=>{const selected=pick.split(",").includes(String(n));return <button type="button" key={n} className={selected?"selected":""} onClick={()=>{const values=pick.split(",").filter(Boolean);const next=selected?values.filter(v=>v!==String(n)):[...values,String(n)].slice(-5);setPick(next.join(",")||String(n));setResult(null);}}>{n}</button>;})}</div>
+        <div className="nx-wheel-stage"><div className="nx-wheel-pointer">▼</div><div className="nx-wheel-disc" style={{transform:"rotate("+wheelRotation+"deg)"}}>{Array.from({length:10},(_,n)=><div key={n} className={"nx-wheel-number "+(pick.split(",").includes(String(n))?"chosen":"")} style={{transform:"translate(-50%,-50%) rotate("+n*36+"deg) translateY(-112px) rotate("+(-n*36)+"deg)"}}>{n}</div>)}</div><div className="nx-wheel-hub"><Sparkles size={23}/></div></div><div className="nx-spinwin-numbergrid">{Array.from({length:10},(_,n)=>{const selected=pick.split(",").includes(String(n));return <button type="button" disabled={busy} key={n} className={selected?"selected":""} onClick={()=>{const values=pick.split(",").filter(Boolean);const next=selected?values.filter(v=>v!==String(n)):[...values,String(n)].slice(-5);setPick(next.join(",")||String(n));setResult(null);}}>{n}</button>;})}</div>
         <p className="muted small">Selected: {pick.split(",").filter(Boolean).join(", ")||"None"} · {Math.max(1,pick.split(",").filter(Boolean).length)} of 10 numbers</p>
       </>:<>
         <h2>Lucky Number</h2><p className="muted">Choose a difficulty, then predict the number drawn.</p>
         <div className="nx-spinwin-difficulties">{Object.entries(settings).map(([id,s])=><button type="button" key={id} className={difficulty===id?"selected":""} onClick={()=>{setDifficulty(id);setPick("0");setResult(null);}}>{s.label}<small>1 in {s.range}</small></button>)}</div>
-        <label className="nx-spinwin-label">Your prediction (0–{settings[difficulty].range-1})<input type="number" min="0" max={settings[difficulty].range-1} value={pick} onChange={e=>{setPick(e.target.value);setResult(null);}} /></label>
+        <div className={"nx-lucky-reveal "+(busy?"rolling":"")}><span className="nx-lucky-caption">{busy?"Finding your number…":"Your lucky number"}</span><strong>{rollingNumber===null?"?":rollingNumber}</strong><span className="nx-lucky-range">0 — {settings[difficulty].range-1}</span></div><label className="nx-spinwin-label">Your prediction (0–{settings[difficulty].range-1})<input disabled={busy} type="number" min="0" max={settings[difficulty].range-1} value={pick} onChange={e=>{setPick(e.target.value);setResult(null);}} /></label>
       </>}
       <label className="nx-spinwin-label">Practice stake (minimum KSh 50,000)<input type="number" min="50000" step="1000" value={stake} onChange={e=>setStake(e.target.value)}/></label>
       <div className="nx-spinwin-payout"><span>Potential total return</span><strong>{fmt(valid?Math.floor(amount*multiplier):0)}</strong><small>Indicative demo multiplier: {multiplier}× including the stake.</small></div>
