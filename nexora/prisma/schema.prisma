@@ -32,6 +32,8 @@ enum TransactionType {
   WITHDRAWAL
   REFUND
   CONNECT_PURCHASE
+  GAME_STAKE
+  GAME_PAYOUT
 }
 
 enum WithdrawalStatus {
@@ -79,6 +81,7 @@ model User {
   resetTokenExpires DateTime?
   wallet            Wallet?
   transactions      Transaction[]
+  gameRounds        GameRound[]
   commissionsEarned Commission[] @relation("CommissionReceiver")
   commissionsFrom   Commission[] @relation("CommissionSource")
   withdrawals       Withdrawal[]
@@ -139,6 +142,23 @@ model Wallet {
   totalEarned    Int      @default(0)
   totalWithdrawn Int      @default(0)
   updatedAt      DateTime @updatedAt
+}
+
+model GameRound {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestKey  String   @unique
+  game        String
+  stake       Int
+  selection   Json
+  outcome     Int
+  won         Boolean
+  multiplier  Float
+  payout      Int      @default(0)
+  createdAt   DateTime @default(now())
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }
 
 model Transaction {
