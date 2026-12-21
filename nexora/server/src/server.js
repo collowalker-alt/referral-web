@@ -95,6 +95,7 @@ const paymentActionLimiter = rateLimit({ windowMs: 10*60*1000, max: 5, standardH
 const adSubmissionLimiter = rateLimit({ windowMs: 60*60*1000, max: 5, standardHeaders: true, legacyHeaders: false, message: { message: "Too many advertising submissions. Please try again later." } });
 const serviceRequestLimiter = rateLimit({ windowMs: 60*60*1000, max: 5, standardHeaders: true, legacyHeaders: false, message: { message: "Too many project requests. Please try again later." } });
 const listingLimiter = rateLimit({ windowMs: 60*60*1000, max: 12, standardHeaders: true, legacyHeaders: false, message: { message: "Too many product listings. Please try again later." } });
+const marketQuoteLimiter = rateLimit({ windowMs: 60*1000, max: 90, standardHeaders: true, legacyHeaders: false, message: { message: "Market quote limit reached. Please wait before refreshing." } });
 
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = resolveJwtSecret(process.env);
@@ -838,7 +839,61 @@ app.get("/", (req,res) => res.json({ ok: true, name: "NEXORA API", version: "1.0
 app.get("/api", (req,res) => res.json({ ok: true, name: "NEXORA API", version: "1.0" }));
 app.get("/api/health",(req,res)=>res.json({ok:true,name:"NEXORA API"}));
 
-const KES_CURRENCY_FALLBACK={KES:1,GHS:0.085,XOF:7.15,NGN:12.1,ZAR:0.125,EGP:0.39,RWF:9.8,TZS:20.3222,UGX:28.6,ZMW:0.205,BWP:0.105,MZN:0.49,ZWG:0.19,XAF:7.15,ETB:1.12,MAD:0.077,TND:0.023,MUR:0.36};
+const MARKET_DATA_SYMBOLS = Object.freeze({
+  EURUSD: { provider: "BIQUOTE", symbol: "EURUSD", kind: "Forex" },
+  GBPUSD: { provider: "BIQUOTE", symbol: "GBPUSD", kind: "Forex" },
+  USDJPY: { provider: "BIQUOTE", symbol: "USDJPY", kind: "Forex" },
+  XAUUSD: { provider: "BIQUOTE", symbol: "XAUUSD", kind: "Metals" },
+  USTEC: { provider: "BIQUOTE", symbol: "USTEC", kind: "Indices" },
+  US500: { provider: "BIQUOTE", symbol: "US500", kind: "Indices" },
+  BTCUSD: { provider: "BINANCE_SPOT", symbol: "BTCUSDT", kind: "Crypto" },
+  ETHUSD: { provider: "BINANCE_SPOT", symbol: "ETHUSDT", kind: "Crypto" }
+});
+app.get("/api/markets/status",(req,res)=>res.json({
+  ok:true,displayQuotesEnabled:true,cashPredictionsEnabled:false,walletCurrency:"KES",
+  settlementProviderConfigured:false,
+  message:"Live market data is for display and practice only. Cash-funded predictions are disabled."
+}));
+app.get("/api/markets/quotes/:symbol",marketQuoteLimiter,async(req,res)=>{
+  const key=String(req.params.symbol||"").toUpperCase();
+  const instrument=MARKET_DATA_SYMBOLS[key];
+  if(!instrument) return res.status(404).json({message:"Unsupported market symbol"});
+  try{
+    let quote,provider;
+    if(instrument.provider==="BINANCE_SPOT"){
+      const response=await fetch("https://api.binance.com/api/v3/ticker/24hr?symbol="+encodeURIComponent(instrument.symbol),{
+        headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000),cache:"no-store"
+      });
+      if(!response.ok) return res.status(503).json({message:"Crypto quote provider is temporarily unavailable"});
+      const data=await response.json();
+      const bid=Number(data.bidPrice),ask=Number(data.askPrice),last=Number(data.lastPrice),at=Number(data.closeTime);
+      if(!Number.isFinite(last)||last<=0||!Number.isFinite(at)||Date.now()-at>60000||at>Date.now()+30000)
+        return res.status(503).json({message:"Crypto quote is stale or invalid"});
+      quote={symbol:key,bid:Number.isFinite(bid)&&bid>0?bid:null,ask:Number.isFinite(ask)&&ask>0?ask:null,mid:last,dayDiffPercent:Number(data.priceChangePercent)||0,timestamp:new Date(at).toISOString(),marketState:"open"};
+      provider="Binance Spot";
+    }else{
+      const response=await fetch("https://biquote.io/api/"+encodeURIComponent(instrument.symbol)+"?allowStale=false",{
+        headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000),cache:"no-store"
+      });
+      if(!response.ok) return res.status(503).json({message:"Market quote is unavailable or older than the freshness limit"});
+      const data=await response.json();
+      const bid=Number(data.bid),ask=Number(data.ask),mid=Number(data.mid);
+      const timestamp=Date.parse(data.timestamp||"");
+      if(!Number.isFinite(mid)||mid<=0||!Number.isFinite(timestamp)||Date.now()-timestamp>5*60*1000||timestamp>Date.now()+30000)
+        return res.status(503).json({message:"Market quote is stale or invalid"});
+      quote={symbol:key,bid:Number.isFinite(bid)&&bid>0?bid:null,ask:Number.isFinite(ask)&&ask>0?ask:null,mid,dayDiffPercent:Number(data.dayDiffPercent)||0,timestamp:new Date(timestamp).toISOString(),marketState:String(data.marketState||"open")};
+      provider="BiQuote (indicative)";
+    }
+    res.set("Cache-Control","no-store");
+    return res.json({...quote,provider,kind:instrument.kind,receivedAt:new Date().toISOString(),settlementEligible:false});
+  }catch(error){
+    console.warn("[MARKET QUOTE]",key,error?.message||error);
+    return res.status(503).json({message:"Market quote provider is temporarily unavailable"});
+  }
+});
+
+
+const KES_CURRENCY_FALLBACK={KES:1,USD:0.0077,EUR:0.0071,GBP:0.0061,JPY:1.19,CHF:0.0068,AUD:0.0118,CAD:0.0105,GHS:0.085,XOF:7.15,NGN:12.1,ZAR:0.125,EGP:0.39,RWF:9.8,TZS:20.3222,UGX:28.6,ZMW:0.205,BWP:0.105,MZN:0.49,ZWG:0.19,XAF:7.15,ETB:1.12,MAD:0.077,TND:0.023,MUR:0.36};
 let currencyCache={at:0,rates:KES_CURRENCY_FALLBACK};
 app.get("/api/currency/rates",async(req,res)=>{
   const base=String(req.query?.base||"KES").toUpperCase();
@@ -849,7 +904,7 @@ app.get("/api/currency/rates",async(req,res)=>{
     const d=await r.json().catch(()=>({}));
     if(r.ok&&d?.result==="success"&&d?.rates){
       const rates={...KES_CURRENCY_FALLBACK};
-      for(const code of Object.keys(rates)){if(Number.isFinite(Number(d.rates[code])))rates[code]=Number(d.rates[code]);}
+      for(const code of Object.keys(rates)){if(Number.isFinite(Number(d.rates[code]))&&Number(d.rates[code])>0)rates[code]=Number(d.rates[code]);}
       rates.KES=1;currencyCache={at:Date.now(),rates};
     }
   }catch(e){console.warn("[CURRENCY RATES] live rate fetch failed; using cached/fallback rates",e?.message||e);}
