@@ -35,7 +35,6 @@ export default function NexoraSpinWin(){
     setNotice("");setResult(null);setBusy(true);setCredits(v=>v-amount);
     window.setTimeout(()=>{
       const number= randomInt(game==="wheel"?10:settings[difficulty].range);
-      const won=game==="wheel"?String(number).split("").some(()=>false):false;
       const success=game==="wheel"?pick.split(",").map(x=>x.trim()).filter(Boolean).includes(String(number)):number===Number(pick);
       const gross=success?Math.floor(amount*multiplier):0;
       if(gross)setCredits(v=>v+gross);
@@ -48,7 +47,7 @@ export default function NexoraSpinWin(){
     <div className="sectionhead"><div><span className="pill">NEXORA GAMES · PRACTICE</span><h1>Spin &amp; Win</h1><p className="muted">Try the games using simulated credits. No real wallet funds are used.</p></div></div>
     <div className="nx-spinwin-warning"><ShieldCheck size={18}/><span><b>Practice mode only.</b> This version does not debit your Nexora wallet or pay withdrawable prizes.</span></div>
     <div className="nx-spinwin-balance"><div><span>Practice credits</span><strong>{fmt(credits)}</strong></div><button type="button" className="secondary" onClick={reset}>Reset demo</button></div>
-    <div className="nx-spinwin-tabs"><button type="button" className={game==="wheel"?"active":""} onClick={()=>{setGame("wheel");setResult(null);setNotice("");}}><RotateCw size={16}/> Spin the Wheel</button><button type="button" className={game==="number"?"active":""} onClick={()=>{setGame("number");setResult(null);setNotice("");}}><Target size={16}/> Lucky Number</button></div>
+    <div className="nx-spinwin-tabs"><button type="button" className={game==="wheel"?"active":""} onClick={()=>{setGame("wheel");setResult(null);setNotice("");}}><RotateCw size={16}/> Spin the Wheel</button><button type="button" className={game==="number"?"active":""} onClick={()=>{setGame("number");setPick("0");setResult(null);setNotice("");}}><Target size={16}/> Lucky Number</button></div>
     <div className="panel nx-spinwin-panel">
       {game==="wheel"?<>
         <h2>Pick a winning number</h2><p className="muted">The demo draws one number from 0 to 9. Choose one or more numbers.</p>
