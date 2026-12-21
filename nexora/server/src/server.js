@@ -1398,6 +1398,83 @@ app.get("/api/earnings",auth,async(req,res)=>{
     res.json(rows);
   }catch(e){console.error(e);res.status(500).json({message:"Unable to load earnings"});}
 });
+
+const gamesEnabled = () => /^(1|true|yes)$/i.test(String(process.env.NEXORA_GAMES_ENABLED || "false"));
+const gameLimiter = rateLimit({ windowMs: 60*1000, max: 8, standardHeaders: true, legacyHeaders: false, message: { message: "Too many game rounds. Please wait before trying again." } });
+const GAME_PAYOUTS = Object.freeze({
+  wheel: Object.freeze({ "1":8, "2":4, "3":2.6, "5":1.55 }),
+  number: Object.freeze({ easy:4, medium:8, hard:16, expert:40 })
+});
+const gameNumber = max => crypto.randomInt(0, max);
+
+app.get("/api/games/status", auth, async (req,res) => {
+  try {
+    if (!gamesEnabled()) return res.json({ enabled:false, minimumStake:50000, message:"Games are temporarily unavailable." });
+    const wallet = await prisma.wallet.findUnique({where:{userId:req.user.id},select:{balance:true}});
+    const rounds = await prisma.gameRound.findMany({where:{userId:req.user.id},orderBy:{createdAt:"desc"},take:20});
+    return res.json({enabled:true,minimumStake:50000,balance:wallet?.balance||0,history:rounds});
+  } catch(e) { console.error("[GAME STATUS]",e); return res.status(500).json({message:"Unable to load games"}); }
+});
+
+app.post("/api/games/play", auth, gameLimiter, async (req,res) => {
+  if (!gamesEnabled()) return res.status(503).json({message:"Spin & Win is not enabled for live play yet."});
+  const body=req.body||{};
+  const game=String(body.game||"");
+  const requestKey=String(body.requestKey||"");
+  const stake=Number(body.stake);
+  if (!["wheel","number"].includes(game)) return res.status(400).json({message:"Invalid game."});
+  if (!/^[a-f0-9-]{36}$/i.test(requestKey)) return res.status(400).json({message:"A valid round request ID is required."});
+  if (!Number.isSafeInteger(stake)||stake<50000||stake>10000000) return res.status(400).json({message:"Stake must be between KSh 50,000 and KSh 10,000,000."});
+  const member=await prisma.user.findUnique({where:{id:req.user.id},select:{countryCode:true}});
+  if(member?.countryCode!=="KE") return res.status(403).json({message:"Live Spin & Win is currently available only to eligible Kenyan accounts."});
+  let range, multiplier, selection;
+  if(game==="wheel"){
+    const picks=Array.isArray(body.selection)?[...new Set(body.selection.map(Number))]:[];
+    if(![1,2,3,5].includes(picks.length)||picks.some(n=>!Number.isInteger(n)||n<0||n>9)) return res.status(400).json({message:"Choose 1, 2, 3, or 5 unique wheel numbers."});
+    range=10; multiplier=GAME_PAYOUTS.wheel[String(picks.length)]; selection=picks;
+  }else{
+    const difficulty=String(body.difficulty||"");
+    const config={easy:{range:5,multiplier:4},medium:{range:10,multiplier:8},hard:{range:20,multiplier:16},expert:{range:50,multiplier:40}}[difficulty];
+    const pick=Number(body.selection);
+    if(!config||!Number.isInteger(pick)||pick<0||pick>=config.range) return res.status(400).json({message:"Invalid Lucky Number selection."});
+    range=config.range;multiplier=config.multiplier;selection={difficulty,pick};
+  }
+  const outcome=gameNumber(range);
+  const won=game==="wheel"?selection.includes(outcome):selection.pick===outcome;
+  const payout=won?Math.floor(stake*multiplier):0;
+  const stakeRef=`NX-GAME-STK-${requestKey}`;
+  const payoutRef=`NX-GAME-PAY-${requestKey}`;
+  try{
+    const result=await prisma.$transaction(async db=>{
+      const prior=await db.gameRound.findUnique({where:{requestKey}});
+      if(prior){
+        if(prior.userId!==req.user.id) throw payoutError("Round request ID already used.",409);
+        const wallet=await db.wallet.findUnique({where:{userId:req.user.id},select:{balance:true}});
+        return {round:prior,balance:wallet?.balance||0,replayed:true};
+      }
+      const debit=await db.wallet.updateMany({where:{userId:req.user.id,balance:{gte:stake}},data:{balance:{decrement:stake}}});
+      if(debit.count!==1) throw payoutError("Insufficient available wallet balance.",400);
+      await db.transaction.create({data:{userId:req.user.id,type:"GAME_STAKE",amount:stake,status:"SUCCESS",reference:stakeRef,metadata:{game,requestKey,selection}}});
+      if(payout>0){
+        await db.wallet.update({where:{userId:req.user.id},data:{balance:{increment:payout},totalEarned:{increment:payout}}});
+        await db.transaction.create({data:{userId:req.user.id,type:"GAME_PAYOUT",amount:payout,status:"SUCCESS",reference:payoutRef,metadata:{game,requestKey,won:true,multiplier,outcome}}});
+      }
+      const round=await db.gameRound.create({data:{userId:req.user.id,requestKey,game,stake,selection,outcome,won,multiplier,payout}});
+      const wallet=await db.wallet.findUnique({where:{userId:req.user.id},select:{balance:true}});
+      return {round,balance:wallet?.balance||0,replayed:false};
+    },{isolationLevel:"Serializable"});
+    return res.status(200).json({...result,minimumStake:50000});
+  }catch(e){
+    if(e?.code==="P2002"){
+      const prior=await prisma.gameRound.findUnique({where:{requestKey}});
+      if(prior&&prior.userId===req.user.id){const wallet=await prisma.wallet.findUnique({where:{userId:req.user.id},select:{balance:true}});return res.json({round:prior,balance:wallet?.balance||0,replayed:true,minimumStake:50000});}
+    }
+    const status=Number(e?.statusCode)||400;
+    if(status>=500)console.error("[GAME PLAY]",e);
+    return res.status(status).json({message:e.message||"Unable to complete game round."});
+  }
+});
+
 app.get("/api/transactions",auth,async(req,res)=>{
   try{ const rows=await prisma.transaction.findMany({where:{userId:req.user.id},orderBy:{createdAt:"desc"},take:100}); res.json(rows); }
   catch(e){console.error(e);res.status(500).json({message:"Unable to load transactions"});}
