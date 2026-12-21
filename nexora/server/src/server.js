@@ -893,7 +893,7 @@ app.get("/api/markets/quotes/:symbol",marketQuoteLimiter,async(req,res)=>{
 });
 
 
-const KES_CURRENCY_FALLBACK={KES:1,GHS:0.085,XOF:7.15,NGN:12.1,ZAR:0.125,EGP:0.39,RWF:9.8,TZS:20.3222,UGX:28.6,ZMW:0.205,BWP:0.105,MZN:0.49,ZWG:0.19,XAF:7.15,ETB:1.12,MAD:0.077,TND:0.023,MUR:0.36};
+const KES_CURRENCY_FALLBACK={KES:1,USD:0.0077,EUR:0.0071,GBP:0.0061,JPY:1.19,CHF:0.0068,AUD:0.0118,CAD:0.0105,GHS:0.085,XOF:7.15,NGN:12.1,ZAR:0.125,EGP:0.39,RWF:9.8,TZS:20.3222,UGX:28.6,ZMW:0.205,BWP:0.105,MZN:0.49,ZWG:0.19,XAF:7.15,ETB:1.12,MAD:0.077,TND:0.023,MUR:0.36};
 let currencyCache={at:0,rates:KES_CURRENCY_FALLBACK};
 app.get("/api/currency/rates",async(req,res)=>{
   const base=String(req.query?.base||"KES").toUpperCase();
@@ -904,7 +904,7 @@ app.get("/api/currency/rates",async(req,res)=>{
     const d=await r.json().catch(()=>({}));
     if(r.ok&&d?.result==="success"&&d?.rates){
       const rates={...KES_CURRENCY_FALLBACK};
-      for(const code of Object.keys(rates)){if(Number.isFinite(Number(d.rates[code])))rates[code]=Number(d.rates[code]);}
+      for(const code of Object.keys(rates)){if(Number.isFinite(Number(d.rates[code]))&&Number(d.rates[code])>0)rates[code]=Number(d.rates[code]);}
       rates.KES=1;currencyCache={at:Date.now(),rates};
     }
   }catch(e){console.warn("[CURRENCY RATES] live rate fetch failed; using cached/fallback rates",e?.message||e);}
