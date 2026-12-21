@@ -3009,6 +3009,7 @@ function Dashboard({me,referrals,earnings=[],analytics,goPage,openMarketplace,go
    {label:"My orders",hint:"Track purchases",icon:Truck,action:()=>openMarketplace("orders"),tone:"teal"},
    {label:"Sell a product",hint:"Create a listing",icon:Plus,action:()=>openMarketplace("sell"),tone:"purple"},
    {label:"Wallet",hint:"Balance & payments",icon:WalletCards,action:()=>goPage("wallet"),tone:"mint"},
+   {label:"NEXORA Markets",hint:"Explore live charts and practice predictions",icon:BarChart3,action:()=>goPage("markets"),tone:"indigo"},
    {label:"Activity Centre",hint:"Updates & next steps",icon:Activity,action:()=>goPage("activity"),tone:"indigo"}
   ];
  const nextAction=pendingPayments
@@ -3032,6 +3033,7 @@ function Dashboard({me,referrals,earnings=[],analytics,goPage,openMarketplace,go
       <button type="button" className="secondary" onClick={()=>openMarketplace("shop","All")}><ShoppingCart size={15}/> Shop</button>
       <button type="button" className="secondary" onClick={()=>openMarketplace("sell")}><Plus size={15}/> Sell</button>
       <button type="button" className="secondary home-loan-btn" onClick={()=>goPage("balloon")}><HandCoins size={15}/> Loan</button>
+      <button type="button" className="secondary" onClick={()=>goPage("markets")}><BarChart3 size={15}/> Markets</button>
      </div>
      <div className="ecom-trust-row home-trust-compact" aria-label="Earning and account information">
       <span><ShieldCheck size={12}/> Clear earning rules</span>
@@ -3079,7 +3081,7 @@ function Dashboard({me,referrals,earnings=[],analytics,goPage,openMarketplace,go
    <div className="nx-core-head"><div><span className="pill">NEXORA WORKSPACE</span><h2>One workspace. More ways to connect.</h2><p className="muted">Shop, earn, advertise, learn, build and access useful everyday digital services.</p></div></div>
    <div className="nx-core-grid">
     <button className="nx-core-card marketplace" onClick={()=>goPage("marketplace")}><span className="nx-core-icon"><Store size={21}/></span><span><b>MARKETPLACE</b><small>Buy &amp; sell products</small></span><ArrowUpRight size={17}/></button>
-    <button className="nx-core-card earn" onClick={()=>goPackages?goPackages():goPage("referrals")}><span className="nx-core-icon"><TrendingUp size={21}/></span><span><b>EARN</b><small>Referrals &amp; approved rewards</small></span><ArrowUpRight size={17}/></button>
+    <button className="nx-core-card earn" onClick={()=>goPackages?goPackages():goPage("referrals")}><span className="nx-core-icon"><TrendingUp size={21}/></span><span><b>EARN</b><small>Referrals &amp; approved rewards</small></span><ArrowUpRight size={17}/></button><button className="nx-core-card markets" onClick={()=>goPage("markets")}><span className="nx-core-icon"><BarChart3 size={21}/></span><span><b>NEXORA MARKETS</b><small>Live charts &amp; practice predictions</small></span><ArrowUpRight size={17}/></button>
     <button className="nx-core-card" onClick={()=>goPage("balloon")} style={{border:"1px solid rgba(20,155,110,.38)",background:"linear-gradient(135deg,rgba(20,155,110,.13),rgba(20,155,110,.04))"}}><span className="nx-core-icon" style={{color:"#15966d"}}><HandCoins size={21}/></span><span><b>LOAN</b><small>SME funding with Balloon Ventures</small></span><ArrowUpRight size={17}/></button>
     <button className="nx-core-card advertise" onClick={()=>goPage("products")}><span className="nx-core-icon"><Megaphone size={21}/></span><span><b>ADVERTISE</b><small>Premium advertising tools</small></span><ArrowUpRight size={17}/></button>
     <button className="nx-core-card academy" onClick={()=>goPage("academy")}><span className="nx-core-icon"><GraduationCap size={21}/></span><span><b>ACADEMY</b><small>Learn how NEXORA works</small></span><ArrowUpRight size={17}/></button><button className="nx-core-card services" onClick={()=>goPage("services")}><span className="nx-core-icon"><Wrench size={21}/></span><span><b>DIGITAL STUDIO</b><small>Get a website, app or solution</small></span><ArrowUpRight size={17}/></button><button className="nx-core-card connect" onClick={()=>goPage("connect")}><span className="nx-core-icon"><Wifi size={21}/></span><span><b>NEXORA CONNECT</b><small>Safaricom bundles via Kigen</small></span><ArrowUpRight size={17}/></button>
