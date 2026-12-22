@@ -1464,10 +1464,10 @@ const gameNumber = max => crypto.randomInt(0, max);
 
 app.get("/api/games/status", auth, async (req,res) => {
   try {
-    if (!gamesEnabled()) return res.json({ enabled:false, minimumStake:50000, message:"Games are temporarily unavailable." });
+    if (!gamesEnabled()) return res.json({ enabled:false, minimumStake:5000, message:"Games are temporarily unavailable." });
     const wallet = await prisma.wallet.findUnique({where:{userId:req.user.id},select:{balance:true}});
     const rounds = await prisma.gameRound.findMany({where:{userId:req.user.id},orderBy:{createdAt:"desc"},take:20});
-    return res.json({enabled:true,minimumStake:50000,balance:wallet?.balance||0,history:rounds});
+    return res.json({enabled:true,minimumStake:5000,balance:wallet?.balance||0,history:rounds});
   } catch(e) { console.error("[GAME STATUS]",e); return res.status(500).json({message:"Unable to load games"}); }
 });
 
@@ -1479,7 +1479,7 @@ app.post("/api/games/play", auth, gameLimiter, async (req,res) => {
   const stake=Number(body.stake);
   if (!["wheel","number"].includes(game)) return res.status(400).json({message:"Invalid game."});
   if (!/^[a-f0-9-]{36}$/i.test(requestKey)) return res.status(400).json({message:"A valid round request ID is required."});
-  if (!Number.isSafeInteger(stake)||stake<50000||stake>10000000) return res.status(400).json({message:"Stake must be between KSh 50,000 and KSh 10,000,000."});
+  if (!Number.isSafeInteger(stake)||stake<5000||stake>10000000) return res.status(400).json({message:"Stake must be between KSh 5,000 and KSh 10,000,000."});
   const member=await prisma.user.findUnique({where:{id:req.user.id},select:{countryCode:true}});
   if(member?.countryCode!=="KE") return res.status(403).json({message:"Live Spin & Win is currently available only to eligible Kenyan accounts."});
   let range, multiplier, selection;
@@ -1518,11 +1518,11 @@ app.post("/api/games/play", auth, gameLimiter, async (req,res) => {
       const wallet=await db.wallet.findUnique({where:{userId:req.user.id},select:{balance:true}});
       return {round,balance:wallet?.balance||0,replayed:false};
     },{isolationLevel:"Serializable"});
-    return res.status(200).json({...result,minimumStake:50000});
+    return res.status(200).json({...result,minimumStake:5000});
   }catch(e){
     if(e?.code==="P2002"){
       const prior=await prisma.gameRound.findUnique({where:{requestKey}});
-      if(prior&&prior.userId===req.user.id){const wallet=await prisma.wallet.findUnique({where:{userId:req.user.id},select:{balance:true}});return res.json({round:prior,balance:wallet?.balance||0,replayed:true,minimumStake:50000});}
+      if(prior&&prior.userId===req.user.id){const wallet=await prisma.wallet.findUnique({where:{userId:req.user.id},select:{balance:true}});return res.json({round:prior,balance:wallet?.balance||0,replayed:true,minimumStake:5000});}
     }
     const status=Number(e?.statusCode)||400;
     if(status>=500)console.error("[GAME PLAY]",e);
